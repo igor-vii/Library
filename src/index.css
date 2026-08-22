@@ -1,1 +1,194 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Piazzolla", "Georgia", "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", "Helvetica Neue", sans-serif;
+
+  --color-ink-950: #081210;
+  --color-ink-900: #0d1b17;
+  --color-ink-850: #10221d;
+  --color-ink-800: #152b24;
+  --color-ink-700: #1c3a31;
+  --color-ink-600: #28503f;
+
+  --color-mist: #ecf1ec;
+  --color-fog: #a8bfaf;
+  --color-dim: #71897a;
+
+  --color-paper: #f0e9d8;
+  --color-paper-deep: #e5dcc4;
+  --color-inklet: #22301f;
+
+  --color-brass-300: #e8c987;
+  --color-brass-400: #d8b464;
+  --color-brass-500: #c29a3f;
+  --color-brass-600: #9d7a2a;
+
+  --color-clay-400: #c67b5e;
+  --color-clay-500: #b05f43;
+
+  --shadow-shelf: 0 18px 40px -18px rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-ink-950);
+  color: var(--color-mist);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(1100px 520px at 82% -140px, rgba(194, 154, 63, 0.13), transparent 65%),
+    radial-gradient(900px 600px at -10% 20%, rgba(40, 80, 63, 0.35), transparent 60%),
+    radial-gradient(1200px 800px at 50% 120%, rgba(13, 27, 23, 0.9), transparent 70%),
+    linear-gradient(180deg, #0d1b17 0%, #081210 100%);
+  background-attachment: fixed;
+}
+
+::selection {
+  background: rgba(216, 180, 100, 0.35);
+  color: #fff8e6;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #28503f transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #24423a; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- бумажное зерно ---------- */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+/* ---------- ламповое мерцание ---------- */
+@keyframes lampbreath {
+  0%, 100% { opacity: 0.55; }
+  42% { opacity: 0.7; }
+  58% { opacity: 0.5; }
+}
+.lamp {
+  animation: lampbreath 7s ease-in-out infinite;
+}
+
+/* ---------- пылинки ---------- */
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(14px, -26px, 0); }
+  100% { transform: translate3d(-8px, -52px, 0); }
+}
+.mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(232, 201, 135, 0.9), rgba(232, 201, 135, 0));
+  animation: drift linear infinite alternate;
+  pointer-events: none;
+}
+
+/* ---------- строка-маска заголовка ---------- */
+.mask-line { display: block; overflow: hidden; }
+.mask-line > span {
+  display: block;
+  transform: translateY(112%);
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes rise {
+  to { transform: translateY(0); }
+}
+
+/* ---------- scroll reveal ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ---------- страницы книги ---------- */
+.paper-card {
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-deep) 100%);
+  color: var(--color-inklet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 22px 44px -20px rgba(0, 0, 0, 0.75);
+}
+.paper-rule {
+  background-image: linear-gradient(180deg, transparent 31px, rgba(34, 48, 31, 0.07) 32px);
+  background-size: 100% 32px;
+}
+
+@keyframes pagein {
+  from { opacity: 0; transform: translateY(26px) rotate(0.4deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+.page-in { animation: pagein 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes focusflash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(194, 154, 63, 0); }
+  30% { box-shadow: 0 0 0 6px rgba(194, 154, 63, 0.45), 0 22px 44px -20px rgba(0, 0, 0, 0.75); }
+}
+.flash-ring { animation: focusflash 1.6s ease-out 2; }
+
+/* ---------- корешки ---------- */
+.spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+.spine-book {
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s ease, filter 0.35s ease;
+  transform-origin: bottom center;
+}
+.spine-book:hover {
+  transform: translateY(-14px) rotate(-1.6deg) scale(1.02);
+  filter: brightness(1.12);
+  box-shadow: 0 26px 34px -14px rgba(0, 0, 0, 0.8);
+  z-index: 30;
+}
+
+/* ---------- тосты ---------- */
+@keyframes toastin {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-in { animation: toastin 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ---------- ветви ---------- */
+@keyframes branchpulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.branch-pulse { animation: branchpulse 2.6s ease-in-out infinite; }
+
+/* ---------- счётчик ---------- */
+.countbar { transition: width 0.25s ease, background-color 0.25s ease; }
+
+/* ---------- разное ---------- */
+.link-under {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size 0.3s ease;
+}
+.link-under:hover { background-size: 100% 1px; }
+
+input, textarea, select, button { font-family: inherit; }
+
+textarea:focus, input:focus, select:focus { outline: none; }
