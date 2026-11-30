@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore, sectionOf } from "../store";
-import { CommandIcon, CornerDownIcon, QuillIcon, BookIcon, UserIcon, SearchIcon, BranchIcon, GlobeIcon } from "./Icons";
+import { useT } from "../lib/i18n";
+import { useTone, type ToneMode } from "../lib/tone";
+import { CommandIcon, CornerDownIcon, QuillIcon, BookIcon, UserIcon, SearchIcon, BranchIcon, GlobeIcon, ClockIcon } from "./Icons";
 
 /**
  * Командная палитра (⌘K / Ctrl+K) — как в Linear и Raycast.
- * Быстрый поиск по фонду и переход к действиям с клавиатуры.
+ * Быстрый поиск по фонду, действия и переключение тона суток.
  */
 
 const EVENT = "library:palette";
@@ -19,6 +21,8 @@ type Row =
 
 export function CommandPalette() {
   const store = useStore();
+  const { t } = useT();
+  const tone = useTone();
   const { books, users, nav, requireAuth, logout, route, mode } = store;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -58,20 +62,28 @@ export function CommandPalette() {
 
   const rows = useMemo<Row[]>(() => {
     const query = q.trim().toLowerCase();
+    const toneRows: Row[] = (["auto", "dawn", "day", "dusk", "night"] as ToneMode[]).map((m) => ({
+      kind: "action",
+      id: `tone-${m}`,
+      label: t(`pal.tone.${m}`),
+      hint: t("pal.toneHint"),
+      icon: <ClockIcon className="w-4 h-4" />,
+      run: () => tone.setMode(m),
+    }));
     const actions: Row[] = [
       {
         kind: "action",
         id: "a-new",
-        label: "Записать мысль",
-        hint: "новая книга в фонде",
+        label: t("pal.new"),
+        hint: t("pal.newHint"),
         icon: <QuillIcon className="w-4 h-4" />,
         run: () => requireAuth({ name: "compose", mode: "new" }),
       },
       {
         kind: "action",
         id: "a-catalog",
-        label: "Открыть читальный зал",
-        hint: "все полки",
+        label: t("pal.room"),
+        hint: t("pal.roomHint"),
         icon: <GlobeIcon className="w-4 h-4" />,
         run: () => nav({ name: "catalog" }),
       },
@@ -80,16 +92,16 @@ export function CommandPalette() {
             {
               kind: "action",
               id: "a-me",
-              label: "Мой формуляр",
-              hint: "ваши книги и страницы",
+              label: t("pal.me"),
+              hint: t("pal.meHint"),
               icon: <UserIcon className="w-4 h-4" />,
               run: () => nav({ name: "profile" }),
             },
             {
               kind: "action",
               id: "a-out",
-              label: "Выйти из читального зала",
-              hint: mode === "cloud" ? "завершить сеанс" : "демо-режим",
+              label: t("pal.out"),
+              hint: mode === "cloud" ? t("pal.outHint.cloud") : t("pal.outHint.demo"),
               icon: <UserIcon className="w-4 h-4" />,
               run: () => logout(),
             },
@@ -98,12 +110,13 @@ export function CommandPalette() {
             {
               kind: "action",
               id: "a-in",
-              label: "Получить читательский билет",
-              hint: "вход и регистрация",
+              label: t("pal.in"),
+              hint: t("pal.inHint"),
               icon: <UserIcon className="w-4 h-4" />,
               run: () => nav({ name: "auth" }),
             },
           ] as Row[])),
+      ...toneRows,
     ];
 
     const bookRows: Row[] = books
@@ -121,7 +134,7 @@ export function CommandPalette() {
         kind: "book" as const,
         id: b.id,
         label: b.title,
-        hint: `${sectionOf(b.sectionId).label}${b.alternativeOf ? " · ветвь" : ""}`,
+        hint: t("pal.bookHint", t(sectionOf(b.sectionId).labelKey), !!b.alternativeOf),
         color: sectionOf(b.sectionId).color,
         run: () => nav({ name: "book", bookId: b.id }),
       }));
@@ -135,12 +148,12 @@ export function CommandPalette() {
       kind: "book" as const,
       id: b.id,
       label: b.title,
-      hint: `свежая · ${sectionOf(b.sectionId).label}`,
+      hint: t("pal.recentHint", t(sectionOf(b.sectionId).labelKey)),
       color: sectionOf(b.sectionId).color,
       run: () => nav({ name: "book", bookId: b.id }),
     }));
     return [...actions, ...recent];
-  }, [q, books, users, nav, requireAuth, logout, store.user, mode]);
+  }, [q, books, users, nav, requireAuth, logout, store.user, mode, t, tone]);
 
   useEffect(() => {
     setActive(0);
@@ -177,7 +190,7 @@ export function CommandPalette() {
   const isBookRoute = route.name === "book" ? route.bookId : "";
 
   return (
-    <div className="fixed inset-0 z-[80]" role="dialog" aria-modal aria-label="Командная палитра">
+    <div className="fixed inset-0 z-[80]" role="dialog" aria-modal aria-label={t("pal.aria")}>
       <div className="absolute inset-0 bg-void/75 backdrop-blur-[3px]" onClick={() => setOpen(false)} />
       <div className="pal-in relative mx-auto mt-[14vh] w-[min(620px,92vw)]">
         <div className="glass rounded-2xl overflow-hidden shadow-[0_40px_90px_-30px_rgba(0,0,0,0.9)]">
@@ -187,7 +200,7 @@ export function CommandPalette() {
               ref={inputRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Найти мысль, автора или действие…"
+              placeholder={t("pal.searchPh")}
               className="flex-1 bg-transparent py-4 text-[15px] text-ivory placeholder:text-dim"
             />
             <span className="kbd">esc</span>
@@ -195,9 +208,7 @@ export function CommandPalette() {
 
           <div ref={listRef} className="max-h-[46vh] overflow-y-auto p-2">
             {rows.length === 0 && (
-              <p className="px-4 py-8 text-center text-[13.5px] text-dim">
-                В фондах нет ничего похожего… но вы можете записать такую мысль.
-              </p>
+              <p className="px-4 py-8 text-center text-[13.5px] text-dim">{t("pal.empty")}</p>
             )}
             {rows.map((row, i) => (
               <button
@@ -231,11 +242,11 @@ export function CommandPalette() {
           </div>
 
           <div className="flex items-center gap-4 px-4 py-2.5 border-t border-edge text-[11px] text-dim font-semibold">
-            <span className="inline-flex items-center gap-1.5"><span className="kbd">↑</span><span className="kbd">↓</span> выбрать</span>
-            <span className="inline-flex items-center gap-1.5"><span className="kbd">enter</span> открыть</span>
+            <span className="inline-flex items-center gap-1.5"><span className="kbd">↑</span><span className="kbd">↓</span> {t("pal.choose")}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="kbd">enter</span> {t("pal.open")}</span>
             <span className="ml-auto inline-flex items-center gap-1.5">
               {mode === "cloud" ? <BranchIcon className="w-3.5 h-3.5" /> : <BookIcon className="w-3.5 h-3.5" />}
-              фонд: {books.length} · {isBookRoute ? "вы читаете книгу" : mode === "cloud" ? "онлайн" : "демо"}
+              {t("pal.status", books.length, isBookRoute ? t("pal.where.book") : mode === "cloud" ? t("pal.where.cloud") : t("pal.where.demo"))}
             </span>
           </div>
         </div>
@@ -246,15 +257,16 @@ export function CommandPalette() {
 
 /** Кнопка-триггер для шапки и героя. */
 export function PaletteTrigger({ className = "" }: { className?: string }) {
+  const { t } = useT();
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   return (
     <button
       onClick={() => openPalette()}
       className={`group flex items-center gap-2.5 px-3.5 py-2 rounded-xl glass-2 text-[13px] font-semibold text-dim hover:text-sub hover:border-edge-strong transition-colors duration-200 ${className}`}
-      aria-label="Открыть поиск (Cmd+K)"
+      aria-label={t("pal.trigger.aria")}
     >
       <CommandIcon className="w-4 h-4" />
-      <span className="hidden sm:inline">Поиск по фонду</span>
+      <span className="hidden sm:inline">{t("pal.trigger.label")}</span>
       <span className="kbd ml-1">{isMac ? "⌘K" : "Ctrl K"}</span>
     </button>
   );
