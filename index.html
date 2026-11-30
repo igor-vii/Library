@@ -3,8 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Библиотека Мыслей — вольное книгохранилище</title>
+    <title>Библиотека Мыслей — мысль не заканчивается на последней странице</title>
     <meta name="description" content="Открытая библиотека мыслей: записывайте первоначальные мысли, продолжайте чужие страницы и открывайте параллельные ветви несогласия." />
+    <meta name="theme-color" content="#0a0a0d" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230a0a0d'/%3E%3Cpath d='M20 12C17 8.5 11.5 7.5 6 8.5v21c5.5-1 11 0 14 3.5 3-3.5 8.5-4.5 14-3.5v-21c-5.5-1-11 0-14 3.5Z' stroke='%23e9a23f' stroke-width='2.2' fill='none'/%3E%3Cpath d='M20 12v21' stroke='%23e9a23f' stroke-width='2.2'/%3E%3C/svg%3E" />
+
+    <!-- Open Graph: каждая книга делится ссылкой -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Библиотека Мыслей" />
+    <meta property="og:title" content="Библиотека Мыслей — мысль не заканчивается на последней странице" />
+    <meta property="og:description" content="Запишите мысль — любой читатель допишет следующую страницу. Не согласны? Откройте параллельную ветвь." />
+    <meta property="og:locale" content="ru_RU" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -14,6 +25,9 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      Библиотека Мыслей — интерактивный читальный зал. Включите JavaScript, чтобы войти.
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

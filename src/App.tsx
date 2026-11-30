@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { StoreProvider, useStore } from "./store";
 import { Ambient, TopBar, Footer, Toasts, AgreementModal } from "./components/Chrome";
+import { CommandPalette } from "./components/CommandPalette";
 import { Catalog } from "./views/Catalog";
 import { Reader } from "./views/Reader";
 import { Composer } from "./views/Composer";
@@ -34,7 +35,7 @@ function Router() {
 function Shell() {
   const { route } = useStore();
   useEffect(() => {
-    // лёгкий «перелист» при смене вида
+    // сбрасываем фоновой анимации при смене вида
     document.body.style.animation = "none";
   }, [route]);
 
@@ -42,12 +43,13 @@ function Shell() {
     <div className="grain relative min-h-screen flex flex-col">
       <Ambient />
       <TopBar />
-      <main className="flex-1" key={JSON.stringify(route)}>
+      <main className="flex-1 relative z-10" key={JSON.stringify(route)}>
         <Router />
       </main>
       <Footer />
       <Toasts />
       <AgreementModal />
+      <CommandPalette />
     </div>
   );
 }
