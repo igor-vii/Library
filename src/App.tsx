@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { StoreProvider, useStore } from "./store";
+import { I18nProvider } from "./lib/i18n";
+import { ToneProvider } from "./lib/tone";
 import { Ambient, TopBar, Footer, Toasts, AgreementModal } from "./components/Chrome";
 import { CommandPalette } from "./components/CommandPalette";
 import { Catalog } from "./views/Catalog";
@@ -35,7 +37,7 @@ function Router() {
 function Shell() {
   const { route } = useStore();
   useEffect(() => {
-    // сбрасываем фоновой анимации при смене вида
+    // сбрасываем фоновую анимацию при смене вида
     document.body.style.animation = "none";
   }, [route]);
 
@@ -56,8 +58,12 @@ function Shell() {
 
 export default function App() {
   return (
-    <StoreProvider>
-      <Shell />
-    </StoreProvider>
+    <I18nProvider>
+      <ToneProvider>
+        <StoreProvider>
+          <Shell />
+        </StoreProvider>
+      </ToneProvider>
+    </I18nProvider>
   );
 }
