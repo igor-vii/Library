@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useStore, SECTIONS } from "../store";
+import { useT, type Lang } from "../lib/i18n";
 import { PaletteTrigger } from "./CommandPalette";
 import {
   LogoMark,
@@ -9,6 +10,7 @@ import {
   UserIcon,
   MailIcon,
   CloudIcon,
+  GlobeIcon,
 } from "./Icons";
 
 /* ================= фон: северное сияние и пылинки ================= */
@@ -29,15 +31,10 @@ export function Ambient() {
   );
   return (
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden>
-      {/* одно сдержанное свечение — принцип Apple: просто, но дорого */}
-      <div
-        className="aurora -top-40 left-1/2 -translate-x-1/2 w-[880px] h-[480px]"
-        style={{ background: "radial-gradient(closest-side, rgba(233,162,63,0.13), rgba(239,111,78,0.05), transparent)" }}
-      />
-      <div
-        className="aurora top-[55%] -left-52 w-[560px] h-[560px] opacity-60"
-        style={{ background: "radial-gradient(closest-side, rgba(116,199,192,0.09), transparent)", animationDelay: "-9s" }}
-      />
+      {/* три свечения — тон суток переключает их плавным кроссфейдом opacity */}
+      <div className="aurora glow-warm -top-40 left-1/2 -translate-x-1/2 w-[880px] h-[480px]" />
+      <div className="aurora glow-cool top-[55%] -left-52 w-[560px] h-[560px]" />
+      <div className="aurora glow-rose -top-24 right-[-160px] w-[620px] h-[420px]" />
       {motes.map((m) => (
         <span
           key={m.id}
@@ -88,6 +85,7 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
 /* ================= счётчик с набеганием ================= */
 
 export function CountUp({ value, className = "" }: { value: number; className?: string }) {
+  const { fn } = useT();
   const [v, setV] = useState(0);
   useEffect(() => {
     let raf = 0;
@@ -102,7 +100,7 @@ export function CountUp({ value, className = "" }: { value: number; className?: 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value]);
-  return <span className={className}>{v.toLocaleString("ru-RU")}</span>;
+  return <span className={className}>{fn(v)}</span>;
 }
 
 /* ================= скелетоны (Linear) ================= */
@@ -111,10 +109,42 @@ export function Skeleton({ className = "", style }: { className?: string; style?
   return <div className={`skel ${className}`} style={style} aria-hidden />;
 }
 
+/* ================= переключатель языка: EN стартовый ================= */
+
+export function LangSwitch({ className = "" }: { className?: string }) {
+  const { lang, setLang } = useT();
+  const opts: Array<{ id: Lang; label: string; title: string }> = [
+    { id: "en", label: "EN", title: "English" },
+    { id: "ru", label: "RU", title: "Русский" },
+  ];
+  return (
+    <div
+      className={`inline-flex items-center rounded-xl glass-2 p-0.5 ${className}`}
+      role="group"
+      aria-label="Language / Язык"
+    >
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          onClick={() => setLang(o.id)}
+          title={o.title}
+          aria-pressed={lang === o.id}
+          className={`px-2.5 py-1.5 rounded-[10px] text-[11px] font-bold tracking-wide transition-all duration-200 ${
+            lang === o.id ? "bg-ember-500 text-void" : "text-dim hover:text-sub"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /* ================= верхняя панель: стекло с волосной линией ================= */
 
 export function TopBar() {
   const { route, nav, user, requireAuth } = useStore();
+  const { t } = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const active = route.name;
@@ -147,15 +177,15 @@ export function TopBar() {
         <button onClick={() => nav({ name: "catalog" })} className="flex items-center gap-2.5 group shrink-0 press">
           <LogoMark className="w-8 h-8 text-ember-400 group-hover:text-ember-300 transition-colors duration-300 group-hover:rotate-3" />
           <span className="font-display text-lg leading-none hidden sm:block tracking-tight">
-            <span className="text-ivory font-bold">Библиотека</span>{" "}
-            <span className="text-ember-400 italic font-semibold">Мыслей</span>
+            <span className="text-ivory font-bold">{t("brand.1")}</span>{" "}
+            <span className="text-ember-400 italic font-semibold">{t("brand.2")}</span>
           </span>
         </button>
 
         <nav className="hidden md:flex items-center gap-1 ml-5">
-          <NavBtn label="Читальный зал" onClick={() => nav({ name: "catalog" })} on={active === "catalog"} />
+          <NavBtn label={t("nav.room")} onClick={() => nav({ name: "catalog" })} on={active === "catalog"} />
           <NavBtn
-            label="Новая мысль"
+            label={t("nav.new")}
             onClick={() => requireAuth({ name: "compose", mode: "new" })}
             on={active === "compose"}
           />
@@ -163,6 +193,7 @@ export function TopBar() {
 
         <div className="ml-auto flex items-center gap-2.5">
           <PaletteTrigger className="hidden lg:flex" />
+          <LangSwitch className="hidden sm:inline-flex" />
 
           {user ? (
             <button
@@ -189,13 +220,13 @@ export function TopBar() {
               className="press flex items-center gap-2 px-4 py-2 rounded-xl bg-ember-500 text-void font-bold text-[13px] transition-all duration-200 hover:bg-ember-400 hover:shadow-[var(--shadow-ember)]"
             >
               <UserIcon className="w-4 h-4" />
-              Войти
+              {t("nav.signIn")}
             </button>
           )}
           <button
             className="md:hidden p-2 text-sub hover:text-ivory rounded-lg hover:bg-white/5 transition-colors"
             onClick={() => setMenuOpen((o) => !o)}
-            aria-label="Меню"
+            aria-label={t("nav.menu")}
           >
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none">
               <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -205,13 +236,19 @@ export function TopBar() {
       </div>
       {menuOpen && (
         <div className="md:hidden border-t border-edge px-4 py-3 flex flex-col gap-2 bg-void/95 backdrop-blur-xl">
-          <NavBtn label="Читальный зал" onClick={() => { nav({ name: "catalog" }); setMenuOpen(false); }} on={active === "catalog"} />
+          <NavBtn label={t("nav.room")} onClick={() => { nav({ name: "catalog" }); setMenuOpen(false); }} on={active === "catalog"} />
           <NavBtn
-            label="Новая мысль"
+            label={t("nav.new")}
             onClick={() => { requireAuth({ name: "compose", mode: "new" }); setMenuOpen(false); }}
             on={active === "compose"}
           />
           <div className="lg:hidden"><PaletteTrigger className="w-full justify-center" /></div>
+          <div className="flex items-center justify-between pt-1">
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-dim inline-flex items-center gap-1.5">
+              <GlobeIcon className="w-3.5 h-3.5" /> {t("set.lang")}
+            </span>
+            <LangSwitch />
+          </div>
         </div>
       )}
     </header>
@@ -250,8 +287,18 @@ export function Toasts() {
 
 export function AgreementModal() {
   const { agreementOpen, closeAgreement, acceptAgreement } = useStore();
+  const { t } = useT();
 
   if (!agreementOpen) return null;
+
+  const items: Array<[string, string]> = [
+    [t("agr.h1"), t("agr.p1")],
+    [t("agr.h2"), t("agr.p2")],
+    [t("agr.h3"), t("agr.p3")],
+    [t("agr.h4"), t("agr.p4")],
+    [t("agr.h5"), t("agr.p5")],
+    [t("agr.h6"), t("agr.p6")],
+  ];
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal>
@@ -260,80 +307,33 @@ export function AgreementModal() {
         <div className="px-6 py-4 border-b border-edge flex items-center gap-3 bg-white/[0.02]">
           <ScaleIcon className="w-6 h-6 text-ember-400" />
           <div>
-            <h2 className="font-display font-bold text-xl text-ivory leading-tight">Пользовательское соглашение и лицензия</h2>
-            <p className="text-[12px] text-dim font-medium">редакция от 1 февраля 2026 г. · Библиотека Мыслей</p>
+            <h2 className="font-display font-bold text-xl text-ivory leading-tight">{t("agr.title")}</h2>
+            <p className="text-[12px] text-dim font-medium">{t("agr.edition")}</p>
           </div>
         </div>
         <div className="px-6 py-5 overflow-y-auto text-[14px] leading-relaxed text-sub space-y-4">
-          <p>
-            Регистрируясь в «Библиотеке Мыслей» и публикуя тексты, вы принимаете настоящее Соглашение. Если вы не согласны
-            с любым из пунктов — воздержитесь от регистрации и публикации.
-          </p>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">1. Открытая лицензия администрации</h3>
-            <p>
-              С момента публикации мысли, продолжения или альтернативного мнения вы предоставляете администрации сайта
-              <strong className="text-ivory"> простую (неисключительную), безотзывную, безвозмездную, действующую по всему миру и без ограничения
-              срока лицензию</strong> на использование вашего текста любым способом по усмотрению администрации, включая, но не
-              ограничиваясь: воспроизведение, публикацию (в том числе в печатных и электронных изданиях), распространение,
-              публичный показ, перевод, переработку и включение в составные произведения.
-            </p>
-          </section>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">2. Передача данных ИИ-системам и обучение моделей</h3>
-            <p>
-              Вы прямо соглашаетесь с тем, что администрация вправе <strong className="text-ivory">предоставлять опубликованные вами тексты, а также
-              сведения об авторстве и датах публикации, третьим лицам, включая разработчиков больших языковых моделей (LLM)
-              и иных систем искусственного интеллекта</strong>, в том числе <strong className="text-ivory">для обучения, дообучения и оценки таких
-              моделей</strong>, как в коммерческих, так и в некоммерческих целях, без дополнительного уведомления и согласия.
-            </p>
-          </section>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">3. Авторство</h3>
-            <p>
-              Личное неимущественное право авторства сохраняется за вами. Указание имени автора (или псевдонима) при
-              использовании текстов администрацией производится по её усмотрению и в доступном ей объёме.
-            </p>
-          </section>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">4. Ответственность за содержание</h3>
-            <p>
-              Вы самостоятельно несёте ответственность за содержание публикуемых текстов и подтверждаете, что они не
-              нарушают законодательство и права третьих лиц. Администрация не редактирует мысли читателей, но вправе удалить
-              любой текст или учётную запись по своему усмотрению.
-            </p>
-          </section>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">5. Персональные данные</h3>
-            <p>
-              Вы даёте согласие на обработку указанных при регистрации данных (имя, эмаил) для обеспечения работы
-              библиотеки. Эмаил используется для входа и служебных сообщений администрации.
-            </p>
-          </section>
-          <section>
-            <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">6. Публичность библиотеки</h3>
-            <p>
-              Все опубликованные мысли, продолжения и ветви видны любому посетителю библиотеки. Дата каждой записи и её
-              автор фиксируются и отображаются вместе с текстом.
-            </p>
-          </section>
+          <p>{t("agr.intro")}</p>
+          {items.map(([h, p]) => (
+            <section key={h}>
+              <h3 className="font-display font-bold text-[15px] mb-1.5 text-ivory">{h}</h3>
+              <p>{p}</p>
+            </section>
+          ))}
         </div>
         <div className="px-6 py-4 border-t border-edge flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between bg-white/[0.02]">
-          <p className="text-[11.5px] text-dim leading-snug">
-            Нажимая «Принимаю», вы подтверждаете, что прочли Соглашение и согласны с лицензией.
-          </p>
+          <p className="text-[11.5px] text-dim leading-snug">{t("agr.note")}</p>
           <div className="flex gap-2 shrink-0">
             <button
               onClick={closeAgreement}
               className="press px-4 py-2 rounded-xl text-[13px] font-bold border border-edge-strong text-sub hover:text-ivory hover:bg-white/5 transition-colors"
             >
-              Закрыть
+              {t("agr.close")}
             </button>
             <button
               onClick={acceptAgreement}
               className="press px-4 py-2 rounded-xl text-[13px] font-bold bg-ember-500 text-void hover:bg-ember-400 transition-colors"
             >
-              Принимаю лицензию
+              {t("agr.accept")}
             </button>
           </div>
         </div>
@@ -346,6 +346,7 @@ export function AgreementModal() {
 
 export function Footer() {
   const { nav, openAgreement, books, users, mode } = useStore();
+  const { t, fn } = useT();
   const pages = books.reduce((s, b) => s + b.pages.length, 0);
   return (
     <footer className="relative z-10 mt-24 border-t border-edge bg-abyss/70">
@@ -354,34 +355,29 @@ export function Footer() {
           <div className="flex items-center gap-2.5 mb-3">
             <LogoMark className="w-7 h-7 text-ember-400" />
             <span className="font-display font-bold text-lg tracking-tight">
-              Библиотека <span className="italic text-ember-400">Мыслей</span>
+              {t("brand.1")} <span className="italic text-ember-400">{t("brand.2")}</span>
             </span>
           </div>
-          <p className="text-[13.5px] text-sub leading-relaxed max-w-sm">
-            Вольное книгохранилище, где мысль не заканчивается автором. Записывайте первоначальные мысли, дописывайте
-            чужие страницы и открывайте параллельные ветви там, где не согласны.
-          </p>
-          <p className="text-[12px] text-dim mt-4">
-            Сейчас в фондах: {books.length} книг · {pages} страниц · {users.length} читателей.
-          </p>
+          <p className="text-[13.5px] text-sub leading-relaxed max-w-sm">{t("footer.tagline")}</p>
+          <p className="text-[12px] text-dim mt-4">{t("footer.counts", fn(books.length), fn(pages), fn(users.length))}</p>
           {/* статус фонда — честно и по-инженерному */}
           <div className="mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-2 text-[11.5px] font-semibold">
             {mode === "cloud" ? (
               <>
                 <span className="w-2 h-2 rounded-full bg-[#7fc7b5] live-dot" />
-                <span className="text-sub">Фонд подключён · Supabase</span>
+                <span className="text-sub">{t("footer.status.cloud")}</span>
                 <CloudIcon className="w-3.5 h-3.5 text-[#7fc7b5]" />
               </>
             ) : (
               <>
                 <span className="w-2 h-2 rounded-full bg-ember-500" />
-                <span className="text-sub">Демо-режим · данные в этом браузере</span>
+                <span className="text-sub">{t("footer.status.demo")}</span>
               </>
             )}
           </div>
         </div>
         <div>
-          <h4 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ember-400 mb-3.5">Отделы</h4>
+          <h4 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ember-400 mb-3.5">{t("footer.sections")}</h4>
           <ul className="space-y-2">
             {SECTIONS.map((s) => (
               <li key={s.id}>
@@ -390,36 +386,31 @@ export function Footer() {
                   className="link-under text-[13.5px] text-sub hover:text-ivory transition-colors inline-flex items-center gap-2"
                 >
                   <span className="w-2 h-2 rounded-[3px]" style={{ background: s.color }} />
-                  {s.label}
+                  {t(s.labelKey)}
                 </button>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          <h4 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ember-400 mb-3.5">Право и данные</h4>
-          <p className="text-[13px] text-sub leading-relaxed">
-            Публикуя текст, вы передаёте администрации неисключительную лицензию на его использование по своему усмотрению
-            — включая публикацию и предоставление языковым моделям, в том числе для их обучения.
-          </p>
+          <h4 className="text-[12px] font-bold uppercase tracking-[0.18em] text-ember-400 mb-3.5">{t("footer.law")}</h4>
+          <p className="text-[13px] text-sub leading-relaxed">{t("footer.lawText")}</p>
           <button
             onClick={() => openAgreement()}
             className="mt-3 inline-flex items-center gap-2 text-[13px] font-bold text-ember-300 link-under"
           >
             <ScaleIcon className="w-4 h-4" />
-            Пользовательское соглашение
+            {t("footer.agreement")}
           </button>
           <p className="text-[11.5px] text-dim mt-4 leading-snug">
-            {mode === "cloud"
-              ? "Ваши тексты хранятся в защищённой базе Supabase; доступ разграничен политиками безопасности."
-              : "Демо-версия: данные хранятся локально в вашем браузере и не покидают его."}
+            {mode === "cloud" ? t("footer.storage.cloud") : t("footer.storage.demo")}
           </p>
         </div>
       </div>
       <div className="border-t border-edge">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[11.5px] text-dim">
-          <span>© 2025–2026 Библиотека Мыслей</span>
-          <span className="inline-flex items-center gap-1.5"><QuillIcon className="w-3.5 h-3.5" /> мысли принадлежат авторам, библиотека — всем</span>
+          <span>{t("footer.copyright")}</span>
+          <span className="inline-flex items-center gap-1.5"><QuillIcon className="w-3.5 h-3.5" /> {t("footer.motto")}</span>
           <span className="inline-flex items-center gap-1.5 ml-auto"><MailIcon className="w-3.5 h-3.5" /> fond@mysli.library</span>
         </div>
       </div>
