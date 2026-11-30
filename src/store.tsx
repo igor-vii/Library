@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { supabase, isCloud, type CloudBookRow, type CloudPageRow, type CloudProfileRow } from "./lib/supabase";
+import { useT, type Lang } from "./lib/i18n";
+import { seedData, DEMO_PASSWORD } from "./lib/seeds";
 
 /* ================= типы ================= */
 
@@ -19,19 +21,20 @@ export type SectionId = "theology" | "philosophy" | "sociology" | "politics" | "
 
 export interface SectionDef {
   id: SectionId;
-  label: string;
-  shelf: string;
+  /** ключи словаря: заголовок отдела и шифр полки */
+  labelKey: string;
+  shelfKey: string;
   color: string;
   deep: string;
 }
 
 /* палитра отделов: ювелирные тона, рассчитанные на тёмный фон */
 export const SECTIONS: SectionDef[] = [
-  { id: "theology", label: "Религия и теология", shelf: "Отдел I", color: "#e9b85c", deep: "#b5842e" },
-  { id: "philosophy", label: "Философия", shelf: "Отдел II", color: "#a9c98f", deep: "#7a9c63" },
-  { id: "sociology", label: "Социология", shelf: "Отдел III", color: "#e88f63", deep: "#b55f35" },
-  { id: "politics", label: "Политика", shelf: "Отдел IV", color: "#93abdb", deep: "#5f7fb0" },
-  { id: "technology", label: "Технология", shelf: "Отдел V", color: "#74c7c0", deep: "#3e948d" },
+  { id: "theology", labelKey: "sec.theology", shelfKey: "shelf.theology", color: "#e9b85c", deep: "#b5842e" },
+  { id: "philosophy", labelKey: "sec.philosophy", shelfKey: "shelf.philosophy", color: "#a9c98f", deep: "#7a9c63" },
+  { id: "sociology", labelKey: "sec.sociology", shelfKey: "shelf.sociology", color: "#e88f63", deep: "#b55f35" },
+  { id: "politics", labelKey: "sec.politics", shelfKey: "shelf.politics", color: "#93abdb", deep: "#5f7fb0" },
+  { id: "technology", labelKey: "sec.technology", shelfKey: "shelf.technology", color: "#74c7c0", deep: "#3e948d" },
 ];
 
 export interface User {
@@ -84,23 +87,6 @@ interface ToastMsg {
 export function uid(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
   return "id-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
-export function fmtDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
-}
-
-export function fmtNum(n: number): string {
-  return n.toLocaleString("ru-RU");
-}
-
-export function plural(n: number, one: string, few: string, many: string): string {
-  const m10 = n % 10;
-  const m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
 }
 
 export function excerpt(text: string, len: number): string {
@@ -206,94 +192,6 @@ export interface StoreCtx {
 
 const Ctx = createContext<StoreCtx | null>(null);
 
-/* ================= посевные данные (демо-режим) ================= */
-
-const seedUsers: Array<{ id: string; name: string; email: string; joinedAt: string }> = [
-  { id: "u1", name: "Вера Ланская", email: "vera@mysli.library", joinedAt: "2025-11-02T10:00:00Z" },
-  { id: "u2", name: "Марк Ильин", email: "mark@mysli.library", joinedAt: "2025-11-09T10:00:00Z" },
-  { id: "u3", name: "Соня Гарт", email: "sonya@mysli.library", joinedAt: "2025-11-15T10:00:00Z" },
-  { id: "u4", name: "Демид Коваль", email: "demid@mysli.library", joinedAt: "2025-11-21T10:00:00Z" },
-];
-
-function seedBooks(): Book[] {
-  const b = (
-    id: string,
-    title: string,
-    sectionId: SectionId,
-    authorId: string,
-    createdAt: string,
-    pages: Array<[string, string, string, string]>,
-    alternativeOf: BranchRef | null = null
-  ): Book => ({
-    id,
-    title,
-    sectionId,
-    authorId,
-    createdAt,
-    alternativeOf,
-    pages: pages.map(([pid, a, t, text]) => ({ id: pid, authorId: a, createdAt: t, text })),
-  });
-
-  return [
-    b("b1", "Память — не хранилище, а соавтор", "philosophy", "u1", "2025-12-04T09:14:00Z", [
-      ["b1p1", "u1", "2025-12-04T09:14:00Z",
-        "Мы привыкли думать о памяти как о складе: положил событие — забрал, когда понадобится. Но воспоминание не извлекается, а пересобирается заново каждый раз, когда мы к нему возвращаемся. Вспомнить — значит слегка переписать: добавить свет, которого не было, убрать случайного прохожего, вложить себе реплику, которую так и не сказал. Память не хранит прошлое — она его сочиняет вместе с нами, и делает это без спроса. Поэтому честнее называть её не архивом, а соавтором: у неё свой почерк, свои излюбленные сюжеты и своя тихая цензура."],
-      ["b1p2", "u2", "2025-12-11T18:40:00Z",
-        "Если память — соавтор, то всякое воспоминание — правка второго автора, и отсюда странное следствие: у прошлого нет окончательной версии. Мы ссоримся с близкими не потому, что кто-то лжёт, а потому что у каждой памяти свой редакторский стиль. Отсюда же и утешение: простить — значит разрешить своему соавтору переписать сцену так, чтобы в ней стало можно жить. Не забыть — а именно договориться с тем, кто пишет вместе с тобой."],
-      ["b1p3", "u3", "2026-01-08T21:05:00Z",
-        "Добавлю третью руку к этому письму. У памяти-соавтора есть ещё и ночная смена — сон, где она редактирует без оглядки на логику. Сновидение — черновик воспоминания, в котором соавтор не стесняется. Утром мы просыпаемся с правками, которые не заказывали, и почему-то часто принимаем их: страх из сна оседает в дне, радость из сна — тоже. Если днём память правит тихо, то ночью она пишет размашисто, и мы читаем её поверх собственного текста."],
-    ]),
-    b("a1", "Память — архив, и в этом её достоинство", "philosophy", "u4", "2026-01-15T12:30:00Z", [
-      ["a1p1", "u4", "2026-01-15T12:30:00Z",
-        "Спорю с Марком, а через него — и с Верой. Если всякое воспоминание — правка, то слово «память» теряет смысл: переписывание, которое ничего не сохраняет, называется вымыслом. Я настаиваю: в основе памяти лежит именно архив — неподвижный след, к которому соавторство лишь пристраивает комментарии. Есть же воспоминания, которые не переписываются десятилетиями, потому что им нечего добавить. Достоинство памяти не в том, что она сочиняет вместе с нами, а в том, что иногда она наотрез отказывается это делать."],
-    ], { bookId: "b1", pageId: "b1p2" }),
-    b("b2", "Машина не мыслит — она продолжает", "technology", "u2", "2025-11-20T15:00:00Z", [
-      ["b2p1", "u2", "2025-11-20T15:00:00Z",
-        "Спор о том, думает ли машина, поставлен не туда. Машина не думает и не притворяется: она продолжает. Ей дают начало — и она достраивает, как достраивают фразу, мелодию, доказательство. Всё, что мы называем её «разумом», — это продолжение нашего собственного текста, отражённое обратно. Поэтому честный вопрос не «может ли машина мыслить», а «готовы ли мы читать себя в чужом продолжении и признавать, что мысль наша — всегда совместная»."],
-      ["b2p2", "u3", "2025-12-02T11:25:00Z",
-        "Продолжу мысль Марка: мы боимся не того, что машина подумает, а того, что она продолжит лучше нас — ровнее, складнее, без наших запятых сомнений. Но в том и урок: продолжение не отменяет начала. Ни одна машина не поставила перед собой вопрос сама; вопрос всегда наш. Значит, и ответственность за каждое продолжение — тоже наша, как за каждое слово, дописанное нашей рукой, пусть и чужим почерком."],
-    ]),
-    b("a2", "Машина — зеркало, а не продолжатель", "technology", "u1", "2026-02-01T08:50:00Z", [
-      ["a2p1", "u1", "2026-02-01T08:50:00Z",
-        "Не согласна с исходной мыслью. «Продолжение» предполагает движение вперёд, а машина не движется — она отражает. Зеркало не продолжает комнату, оно её повторяет с поправкой на стекло. Когда текст машины кажется новым, новизна эта — статистический перекос отражения, а не шаг мысли. Называть зеркало соавтором — всё равно что благодарить лужу за закат. Вопрос не в том, готовы ли мы читать себя в чужом продолжении; вопрос в том, не принимаем ли мы отражение за дорогу."],
-    ], { bookId: "b2", pageId: "b2p1" }),
-    b("b3", "Тишина — первый язык веры", "theology", "u3", "2026-01-03T07:45:00Z", [
-      ["b3p1", "u3", "2026-01-03T07:45:00Z",
-        "Прежде чем вера заговорила догматами, она молчала. Тишина — не отсутствие слов, а их условие: как пауза в нотной записи — не пустота, а часть музыки. Всякая молитва начинается с остановки, и в этой остановке человек впервые слышит, что обращается. Может быть, поэтому самые точные слова о Боге — апофатические, слова-отрицания: они честнее всего говорят о том, что не вмещается, — потому что не берутся вместить."],
-      ["b3p2", "u1", "2026-01-19T19:10:00Z",
-        "Развиваю: тишина в вере — не только начало, но и проверка. Слова молитвы можно выучить, а молчание перед ними — нельзя. Когда традиция окостеневает, у неё всегда слишком много ответов и слишком мало пауз. Возрождение начинается не с новых формул, а с возвращённой тишины, в которой старые слова снова становятся вопросами. Так что первый язык веры — одновременно и последний: то, что остаётся, когда все определения уже сказаны."],
-    ]),
-    b("b4", "Город дописывает нас", "sociology", "u4", "2025-12-18T16:35:00Z", [
-      ["b4p1", "u4", "2025-12-18T16:35:00Z",
-        "Мы думаем, что пишем город: планы, фасады, названия улиц. Но чаще город пишет нас. Двор-колодец учит соседей невольно слышать друг друга; длинный проспект приучает к тому, что цель всегда дальше, чем кажется; двор без скамеек сообщает, что задерживаться здесь не положено. Архитектура — это грамматика, в которой мы склоняем свою повседневность, и большинство её правил мы выучили, не заметив как."],
-      ["b4p2", "u2", "2025-12-29T13:20:00Z",
-        "Подхвачу: если город — грамматика, то транспорт — её спряжение. Маршрут, который повторяется годами, сгибает характер надёжнее любого наставника: пересадка учит терпению, кольцевая — возвращению, час пик — тому, что ты не один. Поэтому споры о транспорте — это не споры о комфорте, а споры о том, какими глаголами город будет нас спрягать."],
-      ["b4p3", "u3", "2026-01-25T17:55:00Z",
-        "Добавлю про черновики. У каждого жителя есть свой город-черновик: срезанные дворы, тайные лестницы, лавочка, которой нет на картах. Официальный город пишется планировщиками, а настоящий — ногами. И когда черновики сносят, человек теряет не вид из окна, а страницу собственного текста. Поэтому защита старого двора — это не ностальгия, а право на рукопись."],
-    ]),
-    b("b5", "Власть начинается с календаря", "politics", "u1", "2026-01-22T10:05:00Z", [
-      ["b5p1", "u1", "2026-01-22T10:05:00Z",
-        "Власть принято измерять войсками и бюджетами, но первая её технология скромнее — календарь. Тот, кто назначает праздники, переносит выходные и отсчитывает годы, тот распределяет само время, а время — единственный ресурс, который нельзя отобрать обратно. Смена летоисчисления вершится без единого выстрела и меняет прошлое глубже любой войны. Кто держит календарь, тот держит и рамки, в которых остальные договариваются о смысле."],
-      ["b5p2", "u4", "2026-02-05T14:40:00Z",
-        "Продолжу про часы. Календарь — это политика на длинной дистанции, а рабочий день — политика на короткой. Восьмичасовой день был не уступкой, а новым текстом власти, написанным поверх старого. Каждая реформа «гибкого графика» переписывает этот текст заново: кому принадлежит утро, кому — вечер, кому — право назвать переработку инициативой. Борьба за время выглядит скучно ровно до тех пор, пока не осознаёшь, что это и есть борьба за жизнь."],
-    ]),
-    b("a3", "Власть начинается с карты", "politics", "u2", "2026-02-10T09:30:00Z", [
-      ["a3p1", "u2", "2026-02-10T09:30:00Z",
-        "При всём уважении к календарю Веры, власть начинается раньше — с карты. Граница решает, где вообще будет действовать календарь: сначала чертят, что внутри и что снаружи, и только потом договариваются, по каким часам живёт «внутри». Переименование города сильнее любого праздника, потому что меняет не дату, а место. Календарь распределяет время, но карта распределяет саму сцену, на которой время разыгрывается. Сцена первичнее спектакля."],
-    ], { bookId: "b5", pageId: "b5p1" }),
-    b("b6", "Право на скуку", "philosophy", "u3", "2026-02-14T20:15:00Z", [
-      ["b6p1", "u3", "2026-02-14T20:15:00Z",
-        "Скуку принято лечить — контентом, планами, уведомлениями. Но скука — не сбой внимания, а его свободный режим: единственное состояние, в котором мысль бродит без маршрута. Всё, что мы называем творчеством, начинается в этой пустоте, и потому война со скукой — это война с собственными началами. Право на скуку — не право лениться, а право на незаполненную страницу, без которой не пишется ни одна следующая."],
-    ]),
-    b("b7", "Протокол как конституция", "technology", "u4", "2025-11-28T12:00:00Z", [
-      ["b7p1", "u4", "2025-11-28T12:00:00Z",
-        "Мы привыкли искать политику в законах и не замечаем её в протоколах. HTTP решает, кто может спросить и кто обязан ответить; формат файла решает, что переживёт десятилетие, а что исчезнет вместе с программой. Протокол — это конституция, которую никто не голосовал, но которую исполняют миллиарды устройств. И в отличие от конституций, протоколы меняются тихо — одной версией, без площадей и речей."],
-      ["b7p2", "u2", "2025-12-09T22:30:00Z",
-        "Отсюда неудобный вывод: самые важные политические тексты нашего времени написаны не юристами, а инженерами, и читают их не граждане, а компиляторы. Если демократия — это разговор о правилах, то цифровой мир живёт по правилам, которые никогда не обсуждались вслух. Значит, грамотность будущего — не только уметь читать, но и уметь спрашивать у протокола: чьё «должен» в тебе зашито?"],
-    ]),
-  ];
-}
-
 /* ================= общий каркас провайдера ================= */
 
 interface CoreState {
@@ -310,6 +208,7 @@ interface CoreState {
 }
 
 function useCore(): CoreState {
+  const { t } = useT();
   const [route, nav] = useRouter();
   const [toasts, setToasts] = useState<ToastMsg[]>([]);
   const [agreementOpen, setAgreementOpen] = useState(false);
@@ -319,8 +218,8 @@ function useCore(): CoreState {
 
   const toast = useCallback((msg: string, kind: "ok" | "warn" = "ok") => {
     const id = toastId.current++;
-    setToasts((t) => [...t, { id, msg, kind }]);
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
+    setToasts((x) => [...x, { id, msg, kind }]);
+    window.setTimeout(() => setToasts((x) => x.filter((y) => y.id !== id)), 4200);
   }, []);
 
   const openAgreement = useCallback((onAccept?: () => void) => {
@@ -340,13 +239,12 @@ function useCore(): CoreState {
   }, []);
 
   const requireAuth = useCallback(
-    (r: Route, msg = "Войдите или зарегистрируйтесь, чтобы писать в библиотеке.") => {
-      // проверка подлинности выполняется провайдером; здесь только задержка маршрута
+    (r: Route, msg?: string) => {
       pendingRoute.current = r;
-      toast(msg, "warn");
+      toast(msg ?? t("toast.authNeeded"), "warn");
       nav({ name: "auth" });
     },
-    [toast, nav]
+    [toast, nav, t]
   );
 
   return { route, nav, toasts, toast, agreementOpen, openAgreement, closeAgreement, acceptAgreement, pendingRoute, requireAuth };
@@ -361,28 +259,44 @@ interface DemoDB {
   books: Book[];
   passwords: Record<string, string>; // пароли живут только в демо-режиме этого браузера
   sessionId: string | null;
+  seedLang: Lang;
 }
 
-function loadDemoDB(): DemoDB {
+const SEED_IDS = new Set(["u1", "u2", "u3", "u4", "b1", "a1", "b2", "a2", "b3", "b4", "b5", "a3", "b6", "b7"]);
+
+function freshDB(lang: Lang): DemoDB {
+  const s = seedData(lang);
+  return {
+    users: s.users,
+    books: s.books,
+    passwords: Object.fromEntries(s.users.map((u) => [u.id, DEMO_PASSWORD])),
+    sessionId: null,
+    seedLang: lang,
+  };
+}
+
+function loadDemoDB(lang: Lang): DemoDB {
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DemoDB;
-      if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.books)) return parsed;
+      if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.books)) {
+        // пересеваем демо-контент при смене языка, если пользователь ничего своего не добавил
+        const untouched =
+          parsed.users.every((u) => SEED_IDS.has(u.id)) && parsed.books.every((b) => SEED_IDS.has(b.id));
+        if (parsed.seedLang === lang || !untouched) return { ...parsed, seedLang: lang };
+        return freshDB(lang);
+      }
     }
   } catch {
     /* повреждённые данные — пересеваем */
   }
-  return {
-    users: seedUsers.map((u) => ({ ...u, joinedAt: u.joinedAt, agreedAt: u.joinedAt })),
-    books: seedBooks(),
-    passwords: Object.fromEntries(seedUsers.map((u) => [u.id, "mysli2026"])),
-    sessionId: null,
-  };
+  return freshDB(lang);
 }
 
 function DemoProvider({ children, core }: { children: ReactNode; core: CoreState }) {
-  const [db, setDb] = useState<DemoDB>(loadDemoDB);
+  const { lang, t } = useT();
+  const [db, setDb] = useState<DemoDB>(() => loadDemoDB(lang));
   const { route, nav, toast, pendingRoute, requireAuth: coreRequireAuth } = core;
 
   useEffect(() => {
@@ -392,6 +306,16 @@ function DemoProvider({ children, core }: { children: ReactNode; core: CoreState
       /* приватный режим — работаем без сохранения */
     }
   }, [db]);
+
+  // смена языка интерфейса пересевает нетронутый демо-фонд (RU ↔ EN)
+  useEffect(() => {
+    setDb((d) => {
+      if (d.seedLang === lang) return d;
+      const untouched = d.users.every((u) => SEED_IDS.has(u.id)) && d.books.every((b) => SEED_IDS.has(b.id));
+      if (!untouched) return { ...d, seedLang: lang };
+      return freshDB(lang);
+    });
+  }, [lang]);
 
   const afterAuth = useCallback(
     (u: User, welcome: string) => {
@@ -406,26 +330,26 @@ function DemoProvider({ children, core }: { children: ReactNode; core: CoreState
   const register = useCallback(
     (name: string, email: string, password: string): string | null => {
       const em = email.trim().toLowerCase();
-      if (db.users.some((u) => u.email === em)) return "Этот эмаил уже зарегистрирован — войдите.";
+      if (db.users.some((u) => u.email === em)) return t("toast.emailTaken");
       const now = new Date().toISOString();
       const nu: User = { id: uid(), name: name.trim(), email: em, joinedAt: now, agreedAt: now };
       setDb((d) => ({ ...d, users: [...d.users, nu], passwords: { ...d.passwords, [nu.id]: password }, sessionId: nu.id }));
-      afterAuth(nu, `Добро пожаловать в читальный зал, ${nu.name.split(" ")[0]}!`);
+      afterAuth(nu, t("toast.welcome", nu.name.split(" ")[0]));
       return null;
     },
-    [db.users, afterAuth]
+    [db.users, afterAuth, t]
   );
 
   const login = useCallback(
     (email: string, password: string): string | null => {
       const em = email.trim().toLowerCase();
       const found = db.users.find((x) => x.email === em);
-      if (!found || db.passwords[found.id] !== password) return "Неверный эмаил или пароль.";
+      if (!found || db.passwords[found.id] !== password) return t("toast.badCredentials");
       setDb((d) => ({ ...d, sessionId: found.id }));
-      afterAuth(found, `С возвращением, ${found.name.split(" ")[0]}!`);
+      afterAuth(found, t("toast.welcomeBack", found.name.split(" ")[0]));
       return null;
     },
-    [db.users, db.passwords, afterAuth]
+    [db.users, db.passwords, afterAuth, t]
   );
 
   const loginAs = useCallback(
@@ -433,19 +357,19 @@ function DemoProvider({ children, core }: { children: ReactNode; core: CoreState
       const u = db.users.find((x) => x.id === userId);
       if (!u) return;
       setDb((d) => ({ ...d, sessionId: u.id }));
-      toast(`Вы вошли как ${u.name} (демо-автор)`);
+      toast(t("toast.demoLogin", u.name));
       const pr = pendingRoute.current;
       pendingRoute.current = null;
       nav(pr ?? { name: "catalog" });
     },
-    [db.users, toast, nav, pendingRoute]
+    [db.users, toast, nav, pendingRoute, t]
   );
 
   const logout = useCallback(() => {
     setDb((d) => ({ ...d, sessionId: null }));
-    toast("Вы вышли из читального зала.");
+    toast(t("toast.signedOut"));
     nav({ name: "catalog" });
-  }, [toast, nav]);
+  }, [toast, nav, t]);
 
   const createBook = useCallback(
     async (d: { title: string; sectionId: SectionId; text: string; alternativeOf: BranchRef | null }): Promise<string | null> => {
@@ -542,20 +466,21 @@ function DemoProvider({ children, core }: { children: ReactNode; core: CoreState
 
 /* ================= облачный режим (Supabase) ================= */
 
-function authErrRu(msg: string): string {
+function authErr(msg: string, t: (k: string, ...a: unknown[]) => string): string {
   const m = msg.toLowerCase();
-  if (m.includes("already registered") || m.includes("already exists")) return "Этот эмаил уже зарегистрирован — войдите.";
-  if (m.includes("invalid login credentials")) return "Неверный эмаил или пароль.";
-  if (m.includes("email not confirmed")) return "Подтвердите эмаил по письму — затем войдите снова.";
-  if (m.includes("rate limit")) return "Слишком много попыток — подождите минуту и попробуйте снова.";
+  if (m.includes("already registered") || m.includes("already exists")) return t("toast.emailTaken");
+  if (m.includes("invalid login credentials")) return t("toast.badCredentials");
+  if (m.includes("email not confirmed")) return t("toast.confirmEmail");
+  if (m.includes("rate limit")) return t("toast.rateLimit");
   if (m.includes("password") && (m.includes("short") || m.includes("least") || m.includes("6")))
-    return "Пароль — не меньше 6 знаков.";
-  if (m.includes("invalid email") || m.includes("unable to validate email")) return "Похоже, в эмайле опечатка.";
-  if (m.includes("failed to fetch") || m.includes("network")) return "Нет связи с фондом — проверьте интернет.";
-  return `Фонд ответил ошибкой: ${msg}`;
+    return t("toast.shortPassword");
+  if (m.includes("invalid email") || m.includes("unable to validate email")) return t("toast.badEmail");
+  if (m.includes("failed to fetch") || m.includes("network")) return t("toast.noConnection");
+  return t("toast.fundError", msg);
 }
 
 function CloudProvider({ children, core }: { children: ReactNode; core: CoreState }) {
+  const { t } = useT();
   const [books, setBooks] = useState<Book[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [user, setUser] = useState<User | null>(null);
@@ -598,11 +523,11 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
       setUsers(cloudUsers);
       setBooks(cloudBooks);
     } catch {
-      toast("Не удалось загрузить фонд — обновите страницу.", "warn");
+      toast(t("toast.loadFailed"), "warn");
     } finally {
       setLoading(false);
     }
-  }, [sb, toast]);
+  }, [sb, toast, t]);
 
   const syncUser = useCallback(
     async (session: { user: { id: string; email?: string } } | null) => {
@@ -622,18 +547,18 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
       } else {
         await sb.from("profiles").upsert({
           id: session.user.id,
-          name: session.user.email?.split("@")[0] ?? "Читатель",
+          name: session.user.email?.split("@")[0] ?? t("fb.reader"),
         });
         setUser({
           id: session.user.id,
-          name: session.user.email?.split("@")[0] ?? "Читатель",
+          name: session.user.email?.split("@")[0] ?? t("fb.reader"),
           email: session.user.email ?? "",
           joinedAt: new Date().toISOString(),
           agreedAt: new Date().toISOString(),
         });
       }
     },
-    [sb]
+    [sb, t]
   );
 
   useEffect(() => {
@@ -673,20 +598,20 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
       void (async () => {
         const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim() } } });
         if (error) {
-          toast(authErrRu(error.message), "warn");
+          toast(authErr(error.message, t), "warn");
           return;
         }
         if (data.session) {
           await sb.from("profiles").update({ agreed_at: new Date().toISOString() }).eq("id", data.user!.id);
-          afterAuth(`Добро пожаловать в читальный зал, ${name.trim().split(" ")[0]}!`);
+          afterAuth(t("toast.welcome", name.trim().split(" ")[0]));
         } else {
-          toast("Мы отправили письмо для подтверждения эмаила — подтвердите и войдите.", "warn");
+          toast(t("toast.emailSent"), "warn");
           nav({ name: "auth" });
         }
       })();
       return null;
     },
-    [sb, toast, afterAuth, nav]
+    [sb, toast, afterAuth, nav, t]
   );
 
   const login = useCallback(
@@ -694,23 +619,23 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
       void (async () => {
         const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
         if (error) {
-          toast(authErrRu(error.message), "warn");
+          toast(authErr(error.message, t), "warn");
           return;
         }
         const { data } = await sb.auth.getUser();
-        const nm = data.user?.email?.split("@")[0] ?? "читатель";
-        afterAuth(`С возвращением, ${nm}!`);
+        const nm = data.user?.email?.split("@")[0] ?? t("fb.readerLower");
+        afterAuth(t("toast.welcomeBack", nm));
       })();
       return null;
     },
-    [sb, toast, afterAuth]
+    [sb, toast, afterAuth, t]
   );
 
   const logout = useCallback(() => {
     void sb.auth.signOut();
-    toast("Вы вышли из читального зала.");
+    toast(t("toast.signedOut"));
     nav({ name: "catalog" });
-  }, [sb, toast, nav]);
+  }, [sb, toast, nav, t]);
 
   const createBook = useCallback(
     async (d: { title: string; sectionId: SectionId; text: string; alternativeOf: BranchRef | null }): Promise<string | null> => {
@@ -727,7 +652,7 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
         .select("id")
         .single();
       if (eb || !nb) {
-        toast("Фонд не принял запись — попробуйте ещё раз.", "warn");
+        toast(t("toast.writeFailed"), "warn");
         return null;
       }
       const { data: np, error: ep } = await sb
@@ -736,7 +661,7 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
         .select("id,author_id,text,created_at")
         .single();
       if (ep || !np) {
-        toast("Фонд не принял запись — попробуйте ещё раз.", "warn");
+        toast(t("toast.writeFailed"), "warn");
         return null;
       }
       const book: Book = {
@@ -751,7 +676,7 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
       setBooks((prev) => [book, ...prev]);
       return nb.id;
     },
-    [sb, user, toast]
+    [sb, user, toast, t]
   );
 
   const addPage = useCallback(
@@ -763,14 +688,14 @@ function CloudProvider({ children, core }: { children: ReactNode; core: CoreStat
         .select("id,author_id,text,created_at")
         .single();
       if (error || !np) {
-        toast("Фонд не принял страницу — попробуйте ещё раз.", "warn");
+        toast(t("toast.pageFailed"), "warn");
         return false;
       }
       const page: Page = { id: np.id, authorId: user.id, text: np.text, createdAt: np.created_at };
       setBooks((prev) => prev.map((b) => (b.id === bookId ? { ...b, pages: [...b.pages, page] } : b)));
       return true;
     },
-    [sb, user, toast]
+    [sb, user, toast, t]
   );
 
   const acceptAgreementCloud = useCallback(async () => {
