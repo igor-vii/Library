@@ -57,6 +57,82 @@ html {
   scroll-behavior: smooth;
 }
 
+/* ============================================================
+   ТОН СУТОК · свет библиотеки следует за местным временем
+   dawn → day → dusk → night. Дельты сдержанные: тон меняется,
+   а не палитра. Акцент-янтарь и бумага не зависят от тона.
+   ============================================================ */
+
+html[data-tone="dawn"] {
+  --color-void: #0b0b0f;
+  --color-abyss: #12131a;
+  --color-panel: #191a23;
+  --color-panel2: #201f2b;
+  --color-ivory: #f3f1ec;
+  --color-sub: #aea9a4;
+  --color-dim: #76726e;
+  --bg-top: #13131a;
+  --bg-glow: rgba(201, 136, 127, 0.09);
+  --mote-core: rgba(228, 157, 143, 0.8);
+  --glow-rose: 0.6;
+  --glow-warm: 0.3;
+  --glow-cool: 0.2;
+}
+
+html[data-tone="day"] {
+  --color-void: #0e1013;
+  --color-abyss: #15181d;
+  --color-panel: #1b1f26;
+  --color-panel2: #232830;
+  --color-ivory: #f4f2ec;
+  --color-sub: #b0aca6;
+  --color-dim: #787571;
+  --color-edge: rgba(242, 239, 230, 0.1);
+  --color-edge-strong: rgba(242, 239, 230, 0.2);
+  --bg-top: #1a1e25;
+  --bg-glow: rgba(147, 171, 219, 0.09);
+  --mote-core: rgba(147, 171, 219, 0.8);
+  --glow-rose: 0.12;
+  --glow-warm: 0.22;
+  --glow-cool: 0.6;
+}
+
+html[data-tone="dusk"] {
+  --color-void: #0c0a09;
+  --color-abyss: #141010;
+  --color-panel: #1a1517;
+  --color-panel2: #221b1d;
+  --color-ivory: #f4efe4;
+  --color-sub: #b0a89c;
+  --color-dim: #767069;
+  --bg-top: #14100d;
+  --bg-glow: rgba(233, 162, 63, 0.11);
+  --mote-core: rgba(246, 194, 116, 0.8);
+  --glow-rose: 0.25;
+  --glow-warm: 0.62;
+  --glow-cool: 0.08;
+}
+
+html[data-tone="night"] {
+  --bg-top: #0e0d12;
+  --bg-glow: rgba(233, 162, 63, 0.07);
+  --mote-core: rgba(246, 194, 116, 0.8);
+  --glow-rose: 0;
+  --glow-warm: 0.55;
+  --glow-cool: 0.4;
+}
+
+/* мягкая смена: на ~1.4с включаем переход цвета глобально и снимаем */
+html.tone-fade,
+html.tone-fade * {
+  transition:
+    background-color 1.3s ease,
+    border-color 1.3s ease,
+    color 1.3s ease,
+    box-shadow 1.3s ease,
+    opacity 1.3s ease !important;
+}
+
 body {
   font-family: var(--font-body);
   font-size: 15px;
@@ -64,11 +140,17 @@ body {
   min-height: 100vh;
   background-color: var(--color-void);
   background-image:
-    radial-gradient(1200px 600px at 50% -220px, rgba(233, 162, 63, 0.07), transparent 62%),
-    linear-gradient(180deg, #0e0d12 0%, #0a0a0d 340px);
+    radial-gradient(1200px 600px at 50% -220px, var(--bg-glow, rgba(233, 162, 63, 0.07)), transparent 62%),
+    linear-gradient(180deg, var(--bg-top, #0e0d12) 0%, var(--color-void) 340px);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 1.3s ease;
+}
+
+/* кириллический заголовок шире латиницы — на lg уменьшаем, чтобы строка дышала */
+@media (min-width: 1024px) {
+  html[lang="ru"] .hero-h1 { font-size: 56px; }
 }
 
 ::selection {
@@ -152,9 +234,28 @@ input:focus, textarea:focus, select:focus { outline: none; }
 .mote {
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(246, 194, 116, 0.8), rgba(246, 194, 116, 0));
+  background: radial-gradient(circle, var(--mote-core, rgba(246, 194, 116, 0.8)), rgba(246, 194, 116, 0));
   animation: drift linear infinite alternate;
   pointer-events: none;
+}
+
+/* три свечения: тон суток кроссфейдит их прозрачность */
+.glow-warm,
+.glow-cool,
+.glow-rose {
+  transition: opacity 1.8s ease;
+}
+.glow-warm {
+  background: radial-gradient(closest-side, rgba(233, 162, 63, 0.13), rgba(239, 111, 78, 0.05), transparent);
+  opacity: var(--glow-warm, 0.55);
+}
+.glow-cool {
+  background: radial-gradient(closest-side, rgba(116, 199, 192, 0.1), transparent);
+  opacity: var(--glow-cool, 0.4);
+}
+.glow-rose {
+  background: radial-gradient(closest-side, rgba(228, 157, 143, 0.11), transparent);
+  opacity: var(--glow-rose, 0);
 }
 
 /* бумажное зерно — тоньше прежнего */
