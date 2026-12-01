@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useStore, fmtDate } from "../store";
+import { useStore } from "../store";
+import { useT } from "../lib/i18n";
 import { Reveal } from "../components/Chrome";
 import { MailIcon, LockIcon, UserIcon, CheckIcon, ScaleIcon, BookIcon, BranchIcon, QuillIcon, CloudIcon } from "../components/Icons";
 
@@ -8,6 +9,7 @@ const inputCls =
 
 export function Auth() {
   const { mode, users, register, login, loginAs, openAgreement, user, nav } = useStore();
+  const { t, fd } = useT();
   const [tab, setTab] = useState<"register" | "login">("register");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,13 +28,13 @@ export function Auth() {
       <div className="relative z-10 max-w-xl mx-auto px-4 py-24 text-center">
         <CheckIcon className="w-10 h-10 text-ember-400 mx-auto mb-4" />
         <h1 className="font-display font-bold text-2xl text-ivory tracking-tight">
-          Вы уже в читальном зале, {user.name.split(" ")[0]}
+          {t("au.already", user.name.split(" ")[0])}
         </h1>
         <button
           onClick={() => nav({ name: "profile" })}
           className="press mt-6 px-6 py-3 rounded-xl bg-ember-500 text-void font-bold text-[13px] hover:bg-ember-400 transition-colors"
         >
-          Открыть мой формуляр
+          {t("au.openLedger")}
         </button>
       </div>
     );
@@ -42,10 +44,10 @@ export function Auth() {
     e.preventDefault();
     setErr(null);
     if (tab === "register") {
-      if (name.trim().length < 2) return setErr("Укажите имя — его увидят читатели библиотеки.");
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr("Похоже, в эмайле опечатка.");
-      if (password.length < 6) return setErr("Пароль — не меньше 6 знаков.");
-      if (!agreed) return setErr("Без принятия лицензионного соглашения регистрация невозможна.");
+      if (name.trim().length < 2) return setErr(t("au.err.name"));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr(t("toast.badEmail"));
+      if (password.length < 6) return setErr(t("toast.shortPassword"));
+      if (!agreed) return setErr(t("au.err.agree"));
     }
     setBusy(true);
     const e2 =
@@ -70,45 +72,39 @@ export function Auth() {
         <Reveal>
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-ember-400 mb-5 flex items-center gap-3">
-              <span className="h-px w-10 bg-ember-500/60" /> абонемент
+              <span className="h-px w-10 bg-ember-500/60" /> {t("au.kicker")}
             </p>
             <h1 className="font-display font-black text-ivory text-4xl sm:text-5xl leading-[1.05] tracking-tight">
-              Читальный зал <span className="italic text-ember-400 font-bold">открыт каждому</span> — письменно — по эмайлу
+              {t("au.h1a")}
+              <span className="italic text-ember-400 font-bold">{t("au.h1em")}</span>
+              {t("au.h1b")}
             </h1>
-            <p className="text-[14.5px] text-sub leading-relaxed mt-5 max-w-md">
-              Читать можно без регистрации. Но чтобы записать мысль, дописать страницу или открыть ветвь несогласия,
-              нужен читательский билет — простая регистрация по эмайлу.
-            </p>
+            <p className="text-[14.5px] text-sub leading-relaxed mt-5 max-w-md">{t("au.lead")}</p>
             <ul className="mt-7 space-y-3.5">
               <li className="flex items-start gap-3">
                 <QuillIcon className="w-5 h-5 text-ember-400 mt-0.5 shrink-0" />
                 <p className="text-[13.5px] text-sub leading-relaxed">
-                  <strong className="text-ivory">Первоначальные мысли</strong> до 10 000 знаков — в пяти отделах, от
-                  теологии до технологии.
+                  <strong className="text-ivory">{t("au.f1t")}</strong> {t("au.f1p")}
                 </p>
               </li>
               <li className="flex items-start gap-3">
                 <BookIcon className="w-5 h-5 text-ember-400 mt-0.5 shrink-0" />
                 <p className="text-[13.5px] text-sub leading-relaxed">
-                  <strong className="text-ivory">Продолжения</strong> до 5 000 знаков — без ограничения по количеству,
-                  для всех и для каждого.
+                  <strong className="text-ivory">{t("au.f2t")}</strong> {t("au.f2p")}
                 </p>
               </li>
               <li className="flex items-start gap-3">
                 <BranchIcon className="w-5 h-5 text-coral-400 mt-0.5 shrink-0" />
                 <p className="text-[13.5px] text-sub leading-relaxed">
-                  <strong className="text-ivory">Ветви несогласия</strong> — альтернативные книги со ссылкой на
-                  первоисточник, с датой и автором каждой записи.
+                  <strong className="text-ivory">{t("au.f3t")}</strong> {t("au.f3p")}
                 </p>
               </li>
             </ul>
 
             {mode === "demo" && (
               <div className="mt-8 glass rounded-2xl p-4">
-                <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-sub mb-2.5">Демо-вход для осмотра</p>
-                <p className="text-[12.5px] text-dim leading-relaxed mb-3">
-                  Можно войти одним из авторов фонда и сразу попробовать дописать страницу:
-                </p>
+                <p className="text-[12px] font-bold uppercase tracking-[0.15em] text-sub mb-2.5">{t("au.demo.title")}</p>
+                <p className="text-[12.5px] text-dim leading-relaxed mb-3">{t("au.demo.sub")}</p>
                 <div className="flex flex-wrap gap-2">
                   {users.slice(0, 3).map((u) => (
                     <button
@@ -132,8 +128,7 @@ export function Auth() {
             {mode === "cloud" && (
               <div className="mt-8 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-2 text-[12px] font-semibold text-sub">
                 <CloudIcon className="w-4 h-4 text-[#7fc7b5]" />
-                Фонд подключён к Supabase — пароли хранятся в виде защищённых хэшей, тексты в базе с разграничением
-                доступа.
+                {t("au.cloudNote")}
               </div>
             )}
           </div>
@@ -145,8 +140,8 @@ export function Auth() {
             <div className="grid grid-cols-2">
               {(
                 [
-                  ["register", "Регистрация"],
-                  ["login", "Вход"],
+                  ["register", t("au.tab.reg")],
+                  ["login", t("au.tab.login")],
                 ] as const
               ).map(([val, label]) => (
                 <button
@@ -170,36 +165,36 @@ export function Auth() {
               {tab === "register" && (
                 <div>
                   <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-sub mb-1.5">
-                    Имя (видно читателям)
+                    {t("au.name")}
                   </label>
                   <div className="relative">
                     <UserIcon className="w-4.5 h-4.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
-                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Например: Анна Ветрова" className={inputCls} />
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("au.namePh")} className={inputCls} />
                   </div>
                 </div>
               )}
               <div>
-                <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-sub mb-1.5">Эмаил</label>
+                <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-sub mb-1.5">{t("au.email")}</label>
                 <div className="relative">
                   <MailIcon className="w-4.5 h-4.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.ru"
+                    placeholder={t("au.emailPh")}
                     className={inputCls}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-sub mb-1.5">Пароль</label>
+                <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-sub mb-1.5">{t("au.password")}</label>
                 <div className="relative">
                   <LockIcon className="w-4.5 h-4.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-dim" />
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={tab === "register" ? "Не меньше 6 знаков" : "Ваш пароль"}
+                    placeholder={tab === "register" ? t("au.passPh.new") : t("au.passPh.old")}
                     className={inputCls}
                   />
                 </div>
@@ -216,7 +211,7 @@ export function Auth() {
                   </span>
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="sr-only" />
                   <span className="text-[12.5px] leading-relaxed text-sub">
-                    Я прочитал(а) и принимаю{" "}
+                    {t("au.agree.a")}{" "}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -225,10 +220,9 @@ export function Auth() {
                       }}
                       className="link-under font-bold text-ember-300 inline-flex items-center gap-1"
                     >
-                      <ScaleIcon className="w-3.5 h-3.5" /> пользовательское соглашение
+                      <ScaleIcon className="w-3.5 h-3.5" /> {t("au.agree.link")}
                     </button>
-                    , включая лицензию на использование моих текстов администрацией сайта, в том числе для публикации и
-                    предоставления языковым моделям (LLM) и их обучения.
+                    {t("au.agree.b")}
                   </span>
                 </label>
               )}
@@ -244,13 +238,11 @@ export function Auth() {
                 disabled={busy}
                 className="press w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-ember-500 text-void font-bold text-[13.5px] transition-all duration-300 hover:bg-ember-400 hover:shadow-[var(--shadow-ember)] active:scale-[0.99] disabled:opacity-60 disabled:pointer-events-none"
               >
-                {busy ? "Подтверждаем…" : tab === "register" ? "Получить читательский билет" : "Войти в читальный зал"}
+                {busy ? t("au.submit.busy") : tab === "register" ? t("au.submit.reg") : t("au.submit.login")}
               </button>
 
               {tab === "register" && (
-                <p className="text-[11.5px] text-dim leading-snug text-center">
-                  Дата принятия лицензии фиксируется в вашем формуляре: {fmtDate(new Date().toISOString())}
-                </p>
+                <p className="text-[11.5px] text-dim leading-snug text-center">{t("au.licenseDate", fd(new Date().toISOString()))}</p>
               )}
             </form>
           </div>

@@ -1,21 +1,13 @@
 import { useMemo, useState } from "react";
-import {
-  useStore,
-  SECTIONS,
-  FIRST_LIMIT,
-  CONT_LIMIT,
-  fmtNum,
-  excerpt,
-  fmtDate,
-  plural,
-  type SectionId,
-} from "../store";
+import { useStore, SECTIONS, FIRST_LIMIT, CONT_LIMIT, excerpt, type SectionId } from "../store";
+import { useT } from "../lib/i18n";
 import { Reveal } from "../components/Chrome";
 import { BackIcon, QuillIcon, BranchIcon, PageIcon, LinkIcon, UserIcon, ScaleIcon } from "../components/Icons";
 
 /* ================= счётчик знаков ================= */
 
 function CharMeter({ value, limit, unit }: { value: number; limit: number; unit: string }) {
+  const { fn } = useT();
   const pct = Math.min(100, (value / limit) * 100);
   const left = limit - value;
   const tone = left <= 0 ? "#c9532f" : left < limit * 0.08 ? "#b55f35" : "#8a6a2f";
@@ -24,7 +16,7 @@ function CharMeter({ value, limit, unit }: { value: number; limit: number; unit:
       <div className="flex items-baseline justify-between mb-1.5">
         <span className="text-[11.5px] font-bold uppercase tracking-[0.14em] text-inklet/55">{unit}</span>
         <span className="font-display font-bold text-[15px] tabular-nums" style={{ color: tone }}>
-          {fmtNum(value)} <span className="text-inklet/45 text-[12px] font-semibold">/ {fmtNum(limit)}</span>
+          {fn(value)} <span className="text-inklet/45 text-[12px] font-semibold">/ {fn(limit)}</span>
         </span>
       </div>
       <div className="h-1.5 rounded-full bg-inklet/10 overflow-hidden">
@@ -37,6 +29,7 @@ function CharMeter({ value, limit, unit }: { value: number; limit: number; unit:
 /* ================= переключатель отделов ================= */
 
 function SectionPicker({ value, onChange }: { value: SectionId; onChange: (s: SectionId) => void }) {
+  const { t } = useT();
   return (
     <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
       {SECTIONS.map((s) => {
@@ -51,7 +44,7 @@ function SectionPicker({ value, onChange }: { value: SectionId; onChange: (s: Se
             }`}
             style={on ? { background: `linear-gradient(120deg, ${s.color}, ${s.deep})` } : undefined}
           >
-            {s.label}
+            {t(s.labelKey)}
           </button>
         );
       })}
@@ -73,14 +66,13 @@ export function Composer({
   bookId?: string;
   pageId?: string;
 }) {
+  const { t, fd, fn } = useT();
   const { books, users, user, nav, createBook, addPage, toast, openAgreement } = useStore();
   const sourceBook = bookId ? books.find((b) => b.id === bookId) : undefined;
   const sourcePage = pageId ? sourceBook?.pages.find((p) => p.id === pageId) : undefined;
   const sourcePageNum = sourceBook && sourcePage ? sourceBook.pages.findIndex((p) => p.id === sourcePage.id) + 1 : 0;
 
-  const [title, setTitle] = useState(
-    mode === "branch" && sourceBook ? `Несогласие: ${excerpt(sourceBook.title, 42)}` : ""
-  );
+  const [title, setTitle] = useState(mode === "branch" && sourceBook ? t("cmp.branchTitleDefault", excerpt(sourceBook.title, 42)) : "");
   const [sectionId, setSectionId] = useState<SectionId>(sourceBook?.sectionId ?? "philosophy");
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -92,36 +84,35 @@ export function Composer({
   const head = useMemo(() => {
     if (mode === "new")
       return {
-        tag: "новая книга · отдел по выбору",
-        title: "Записать первоначальную мысль",
-        note: `Мысль ограничена ${fmtNum(FIRST_LIMIT)} знаков. Дата и авторство будут зафиксированы, книга попадёт на полку выбранного отдела.`,
+        tag: t("cmp.newTag"),
+        title: t("cmp.newTitle"),
+        note: t("cmp.newNote", fn(FIRST_LIMIT)),
       };
     if (mode === "continue")
       return {
-        tag: "продолжение · следующая страница",
-        title: "Дописать чужую мысль",
-        note: `Продолжение ограничено ${fmtNum(CONT_LIMIT)} знаков на страницу. Страниц станет на одну больше — число продолжений не ограничено.`,
+        tag: t("cmp.contTag"),
+        title: t("cmp.contTitle"),
+        note: t("cmp.contNote", fn(CONT_LIMIT)),
       };
     return {
-      tag: "альтернативное мнение · параллельная ветвь",
-      title: "Открыть ветвь несогласия",
-      note: `Ветвь — это отдельная книга в общем каталоге: своя первоначальная мысль до ${fmtNum(
-        FIRST_LIMIT
-      )} знаков. Связь с первоисточником и точкой расхождения будет видна всем читателям.`,
+      tag: t("cmp.branchTag"),
+      title: t("cmp.branchTitle"),
+      note: t("cmp.branchNote", fn(FIRST_LIMIT)),
     };
-  }, [mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, t, fn]);
 
   if (!user) {
     return (
       <div className="relative z-10 max-w-2xl mx-auto px-4 py-24 text-center">
         <UserIcon className="w-10 h-10 text-dim mx-auto mb-4" />
-        <h1 className="font-display font-bold text-2xl text-ivory tracking-tight">Писать могут только читатели фонда</h1>
-        <p className="text-sub mt-2 text-[14px]">Войдите или зарегистрируйтесь по эмайлу — это занимает полминуты.</p>
+        <h1 className="font-display font-bold text-2xl text-ivory tracking-tight">{t("cmp.authOnly.title")}</h1>
+        <p className="text-sub mt-2 text-[14px]">{t("cmp.authOnly.sub")}</p>
         <button
           onClick={() => nav({ name: "auth" })}
           className="press mt-6 px-6 py-3 rounded-xl bg-ember-500 text-void font-bold text-[13px] hover:bg-ember-400 transition-colors"
         >
-          Войти в библиотеку
+          {t("cmp.authOnly.cta")}
         </button>
       </div>
     );
@@ -130,21 +121,21 @@ export function Composer({
   if ((mode === "continue" || mode === "branch") && (!sourceBook || (mode === "branch" && !sourcePage))) {
     return (
       <div className="relative z-10 max-w-2xl mx-auto px-4 py-24 text-center">
-        <h1 className="font-display font-bold text-2xl text-ivory tracking-tight">Исходная книга не найдена</h1>
+        <h1 className="font-display font-bold text-2xl text-ivory tracking-tight">{t("cmp.sourceMissing")}</h1>
         <button
           onClick={() => nav({ name: "catalog" })}
           className="press mt-6 px-6 py-3 rounded-xl bg-ember-500 text-void font-bold text-[13px] hover:bg-ember-400 transition-colors"
         >
-          К полкам
+          {t("cmp.toShelves")}
         </button>
       </div>
     );
   }
 
   const submit = async () => {
-    const t = text.trim();
-    if (t.length < 40) {
-      setErr(`Слишком коротко для библиотеки: нужно не меньше 40 знаков, у вас ${t.length}.`);
+    const body = text.trim();
+    if (body.length < 40) {
+      setErr(t("cmp.err.short", 40, body.length));
       return;
     }
     setErr(null);
@@ -152,33 +143,33 @@ export function Composer({
     try {
       if (mode === "new") {
         if (title.trim().length < 4) {
-          setErr("Дайте мысли название — хотя бы 4 знака.");
+          setErr(t("cmp.err.title"));
           return;
         }
-        const id = await createBook({ title, sectionId, text: t, alternativeOf: null });
+        const id = await createBook({ title, sectionId, text: body, alternativeOf: null });
         if (id) {
-          toast("Мысль записана и поставлена на полку.");
+          toast(t("cmp.toast.saved"));
           nav({ name: "book", bookId: id });
         }
       } else if (mode === "continue" && sourceBook) {
-        const ok = await addPage(sourceBook.id, t);
+        const ok = await addPage(sourceBook.id, body);
         if (ok) {
-          toast(`Страница ${sourceBook.pages.length + 1} дописана. Книга растёт.`);
+          toast(t("cmp.toast.page", sourceBook.pages.length + 1));
           nav({ name: "book", bookId: sourceBook.id });
         }
       } else if (mode === "branch" && sourceBook && sourcePage) {
         if (title.trim().length < 4) {
-          setErr("Дайте ветви название — хотя бы 4 знака.");
+          setErr(t("cmp.err.titleBranch"));
           return;
         }
         const id = await createBook({
           title,
           sectionId,
-          text: t,
+          text: body,
           alternativeOf: { bookId: sourceBook.id, pageId: sourcePage.id },
         });
         if (id) {
-          toast("Ветвь несогласия открыта и записана отдельной книгой.");
+          toast(t("cmp.toast.branch"));
           nav({ name: "book", bookId: id });
         }
       }
@@ -201,7 +192,7 @@ export function Composer({
         className="inline-flex items-center gap-2 text-[12.5px] font-bold text-sub hover:text-ember-300 transition-colors group"
       >
         <BackIcon className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
-        {sourceBook ? "Назад к книге" : "В читальный зал"}
+        {sourceBook ? t("cmp.back") : t("cmp.toRoom")}
       </button>
 
       <Reveal>
@@ -224,12 +215,12 @@ export function Composer({
         <Reveal delay={80}>
           <div className="glass rounded-2xl p-5 mb-6">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-ember-400 flex items-center gap-2 mb-2">
-              <PageIcon className="w-4 h-4" /> вы продолжаете книгу
+              <PageIcon className="w-4 h-4" /> {t("cmp.ctx.continuing")}
             </p>
             <p className="font-display font-bold text-xl text-ivory leading-snug tracking-tight">«{sourceBook.title}»</p>
             <p className="text-[12px] text-dim font-semibold mt-1">
-              {sourceBook.pages.length} {plural(sourceBook.pages.length, "страница", "страницы", "страниц")} · последняя —{" "}
-              {users.find((u) => u.id === lastPage.authorId)?.name ?? "Архив фонда"} · {fmtDate(lastPage.createdAt)}
+              {t("cmp.ctx.pages", sourceBook.pages.length)} · {t("cmp.ctx.last")}
+              {users.find((u) => u.id === lastPage.authorId)?.name ?? t("fb.archive")} · {fd(lastPage.createdAt)}
             </p>
             <blockquote className="mt-3 pl-4 border-l-2 border-ember-500/60 font-display italic text-[14.5px] leading-relaxed text-sub">
               «{excerpt(lastPage.text, 260)}»
@@ -242,17 +233,16 @@ export function Composer({
         <Reveal delay={80}>
           <div className="rounded-2xl border border-coral-500/35 bg-coral-500/[0.06] p-5 mb-6">
             <p className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-coral-400 flex items-center gap-2 mb-2">
-              <LinkIcon className="w-4 h-4" /> точка расхождения — страница {sourcePageNum} книги «{sourceBook.title}»
+              <LinkIcon className="w-4 h-4" /> {t("cmp.ctx.diverge", sourcePageNum, sourceBook.title)}
             </p>
             <p className="text-[12px] text-dim font-semibold">
-              автор страницы: {users.find((u) => u.id === sourcePage.authorId)?.name ?? "Архив фонда"} · {fmtDate(sourcePage.createdAt)}
+              {t("cmp.ctx.author")}
+              {users.find((u) => u.id === sourcePage.authorId)?.name ?? t("fb.archive")} · {fd(sourcePage.createdAt)}
             </p>
             <blockquote className="mt-3 pl-4 border-l-2 border-coral-500/70 font-display italic text-[14.5px] leading-relaxed text-sub">
               «{excerpt(sourcePage.text, 300)}»
             </blockquote>
-            <p className="text-[12.5px] text-sub leading-relaxed mt-3">
-              Ваша ветвь станет отдельной книгой: читатели увидят связь с этой страницей и смогут прочесть обе версии.
-            </p>
+            <p className="text-[12.5px] text-sub leading-relaxed mt-3">{t("cmp.ctx.branchNote")}</p>
           </div>
         </Reveal>
       )}
@@ -269,13 +259,13 @@ export function Composer({
           {mode !== "continue" && (
             <div>
               <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-inklet/55 mb-2">
-                Название книги
+                {t("cmp.label.title")}
               </label>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={90}
-                placeholder={mode === "branch" ? "Например: «Карта важнее календаря»" : "Коротко и по существу"}
+                placeholder={mode === "branch" ? t("cmp.ph.titleBranch") : t("cmp.ph.title")}
                 className={`${fieldCls} font-display font-bold text-lg`}
               />
             </div>
@@ -284,7 +274,7 @@ export function Composer({
           {mode !== "continue" && (
             <div>
               <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-inklet/55 mb-2">
-                Отдел библиотеки
+                {t("cmp.label.section")}
               </label>
               <SectionPicker value={sectionId} onChange={setSectionId} />
             </div>
@@ -292,9 +282,9 @@ export function Composer({
 
           <div>
             <label className="block text-[11.5px] font-bold uppercase tracking-[0.14em] text-inklet/55 mb-2">
-              {mode === "new" && "Текст первоначальной мысли"}
-              {mode === "continue" && `Текст страницы ${sourceBook ? sourceBook.pages.length + 1 : ""}`}
-              {mode === "branch" && "Текст вашей первоначальной мысли (возражение)"}
+              {mode === "new" && t("cmp.label.textNew")}
+              {mode === "continue" && t("cmp.label.textCont", sourceBook ? sourceBook.pages.length + 1 : "")}
+              {mode === "branch" && t("cmp.label.textBranch")}
             </label>
             <textarea
               value={text}
@@ -302,17 +292,11 @@ export function Composer({
               onKeyDown={onKeyDown}
               maxLength={limit}
               rows={mode === "continue" ? 10 : 13}
-              placeholder={
-                mode === "branch"
-                  ? "С чем именно вы не согласны — и как по-вашему устроено на самом деле…"
-                  : mode === "continue"
-                  ? "Подхватите мысль и ведите её дальше — как следующую страницу, а не как реплику…"
-                  : "Запишите мысль так, чтобы её захотелось продолжить…"
-              }
+              placeholder={mode === "branch" ? t("cmp.ph.branch") : mode === "continue" ? t("cmp.ph.cont") : t("cmp.ph.new")}
               className={`${fieldCls} font-display text-[16px] leading-[1.8] resize-y min-h-[220px]`}
             />
             <div className="mt-3">
-              <CharMeter value={text.length} limit={limit} unit={mode === "continue" ? "лимит продолжения" : "лимит первоначальной мысли"} />
+              <CharMeter value={text.length} limit={limit} unit={mode === "continue" ? t("cmp.meter.cont") : t("cmp.meter.new")} />
             </div>
           </div>
 
@@ -334,25 +318,19 @@ export function Composer({
                 } disabled:opacity-60 disabled:pointer-events-none`}
               >
                 {mode === "branch" ? <BranchIcon className="w-4.5 h-4.5" /> : <QuillIcon className="w-4.5 h-4.5" />}
-                {busy
-                  ? "Записываем…"
-                  : mode === "new"
-                  ? "Поставить книгу на полку"
-                  : mode === "continue"
-                  ? "Дописать страницу"
-                  : "Открыть ветвь"}
+                {busy ? t("cmp.btn.busy") : mode === "new" ? t("cmp.btn.new") : mode === "continue" ? t("cmp.btn.cont") : t("cmp.btn.branch")}
               </button>
               <p className="text-[11px] text-inklet/50 font-semibold mt-2 inline-flex items-center gap-1.5">
                 <span className="px-1.5 py-0.5 rounded-md border border-inklet/25 text-[10px] font-bold">Ctrl + Enter</span>
-                — быстрая отправка
+                {t("cmp.kbd.hint")}
               </p>
             </div>
             <p className="text-[12px] text-inklet/60 leading-snug">
-              Отправляя текст, вы действуете в рамках{" "}
+              {t("cmp.license.a")}
               <button type="button" onClick={() => openAgreement()} className="link-under font-bold text-ember-700 inline-flex items-center gap-1">
-                <ScaleIcon className="w-3.5 h-3.5" /> лицензии
-              </button>{" "}
-              — в том числе на использование текста администрацией и языковыми моделями.
+                <ScaleIcon className="w-3.5 h-3.5" /> {t("cmp.license.link")}
+              </button>
+              {t("cmp.license.b")}
             </p>
           </div>
         </form>
