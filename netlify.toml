@@ -1,0 +1,31 @@
+# Netlify — резервная площадка (основная — Vercel, см. vercel.json).
+# Настройки среды задаются в Site configuration → Environment variables:
+#   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  (никогда не коммитьте их!)
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA: все пути отдаём через index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# те же заголовки безопасности, что и на Vercel
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# хэшированные ресурсы Vite живут долго
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
