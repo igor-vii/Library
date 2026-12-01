@@ -1,0 +1,456 @@
+@import "tailwindcss";
+
+/* ============================================================
+   НОЧНАЯ БИБЛИОТЕКА · editorial precision
+   ------------------------------------------------------------
+   Правила системы:
+   1. Контраст прежде уюта: слоновая кость на почти чёрном.
+   2. Волосные границы (1px / 8% белого) вместо рамок.
+   3. Один акцент — янтарь (ember). Один сигнал — коралл (ветви).
+   4. Бумага священна: только там, где читают и пишут.
+   5. Движение: 200ms, один easing, никакого мельтешения.
+   ============================================================ */
+
+@theme {
+  --font-display: "Piazzolla", Georgia, "Times New Roman", serif;
+  --font-body: "Golos Text", "Segoe UI", system-ui, sans-serif;
+
+  /* --- поверхности: графит, не болото --- */
+  --color-void: #0a0a0d;
+  --color-abyss: #100f15;
+  --color-panel: #16151c;
+  --color-panel2: #1d1b24;
+  --color-edge: rgba(242, 239, 230, 0.08);
+  --color-edge-strong: rgba(242, 239, 230, 0.17);
+
+  /* --- текст --- */
+  --color-ivory: #f2efe6;
+  --color-sub: #aba69d;
+  --color-dim: #74716b;
+
+  /* --- акцент: янтарь --- */
+  --color-ember-300: #ffd9a0;
+  --color-ember-400: #f6c274;
+  --color-ember-500: #e9a23f;
+  --color-ember-600: #c97e22;
+  --color-ember-700: #9c5f14;
+
+  /* --- сигнал: коралл (ветви несогласия) --- */
+  --color-coral-300: #ffb59e;
+  --color-coral-400: #f58b6e;
+  --color-coral-500: #ef6f4e;
+  --color-coral-600: #c9532f;
+
+  /* --- бумага: только чтение и письмо --- */
+  --color-paper: #f6f2e8;
+  --color-paper-deep: #ece5d3;
+  --color-inklet: #20261e;
+
+  --shadow-lift: 0 24px 48px -20px rgba(0, 0, 0, 0.85);
+  --shadow-ember: 0 14px 34px -12px rgba(233, 162, 63, 0.45);
+  --shadow-coral: 0 14px 34px -12px rgba(239, 111, 78, 0.4);
+}
+
+/* ================= база ================= */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* ============================================================
+   ТОН СУТОК · свет библиотеки следует за местным временем
+   dawn → day → dusk → night. Дельты сдержанные: тон меняется,
+   а не палитра. Акцент-янтарь и бумага не зависят от тона.
+   ============================================================ */
+
+html[data-tone="dawn"] {
+  --color-void: #0b0b0f;
+  --color-abyss: #12131a;
+  --color-panel: #191a23;
+  --color-panel2: #201f2b;
+  --color-ivory: #f3f1ec;
+  --color-sub: #aea9a4;
+  --color-dim: #76726e;
+  --bg-top: #13131a;
+  --bg-glow: rgba(201, 136, 127, 0.09);
+  --mote-core: rgba(228, 157, 143, 0.8);
+  --glow-rose: 0.6;
+  --glow-warm: 0.3;
+  --glow-cool: 0.2;
+}
+
+html[data-tone="day"] {
+  --color-void: #0e1013;
+  --color-abyss: #15181d;
+  --color-panel: #1b1f26;
+  --color-panel2: #232830;
+  --color-ivory: #f4f2ec;
+  --color-sub: #b0aca6;
+  --color-dim: #787571;
+  --color-edge: rgba(242, 239, 230, 0.1);
+  --color-edge-strong: rgba(242, 239, 230, 0.2);
+  --bg-top: #1a1e25;
+  --bg-glow: rgba(147, 171, 219, 0.09);
+  --mote-core: rgba(147, 171, 219, 0.8);
+  --glow-rose: 0.12;
+  --glow-warm: 0.22;
+  --glow-cool: 0.6;
+}
+
+html[data-tone="dusk"] {
+  --color-void: #0c0a09;
+  --color-abyss: #141010;
+  --color-panel: #1a1517;
+  --color-panel2: #221b1d;
+  --color-ivory: #f4efe4;
+  --color-sub: #b0a89c;
+  --color-dim: #767069;
+  --bg-top: #14100d;
+  --bg-glow: rgba(233, 162, 63, 0.11);
+  --mote-core: rgba(246, 194, 116, 0.8);
+  --glow-rose: 0.25;
+  --glow-warm: 0.62;
+  --glow-cool: 0.08;
+}
+
+html[data-tone="night"] {
+  --bg-top: #0e0d12;
+  --bg-glow: rgba(233, 162, 63, 0.07);
+  --mote-core: rgba(246, 194, 116, 0.8);
+  --glow-rose: 0;
+  --glow-warm: 0.55;
+  --glow-cool: 0.4;
+}
+
+/* мягкая смена: на ~1.4с включаем переход цвета глобально и снимаем */
+html.tone-fade,
+html.tone-fade * {
+  transition:
+    background-color 1.3s ease,
+    border-color 1.3s ease,
+    color 1.3s ease,
+    box-shadow 1.3s ease,
+    opacity 1.3s ease !important;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-ivory);
+  min-height: 100vh;
+  background-color: var(--color-void);
+  background-image:
+    radial-gradient(1200px 600px at 50% -220px, var(--bg-glow, rgba(233, 162, 63, 0.07)), transparent 62%),
+    linear-gradient(180deg, var(--bg-top, #0e0d12) 0%, var(--color-void) 340px);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 1.3s ease;
+}
+
+/* кириллический заголовок шире латиницы — на lg уменьшаем, чтобы строка дышала */
+@media (min-width: 1024px) {
+  html[lang="ru"] .hero-h1 { font-size: 56px; }
+}
+
+::selection {
+  background: rgba(233, 162, 63, 0.32);
+  color: #fff8e6;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 239, 230, 0.18) transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(242, 239, 230, 0.16); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* доступная фокусировка — как в Linear */
+:focus-visible {
+  outline: 2px solid rgba(233, 162, 63, 0.65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+input, textarea, select, button { font-family: inherit; }
+input:focus, textarea:focus, select:focus { outline: none; }
+
+/* ================= стекло и волосные границы ================= */
+
+.glass {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
+    var(--color-panel);
+  border: 1px solid var(--color-edge);
+}
+
+.glass-2 {
+  background: var(--color-panel2);
+  border: 1px solid var(--color-edge);
+}
+
+.hairline-t { border-top: 1px solid var(--color-edge); }
+.hairline-b { border-bottom: 1px solid var(--color-edge); }
+
+/* клавиатурная подсказка */
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--color-edge-strong);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--color-sub);
+  letter-spacing: 0.02em;
+}
+
+/* ================= фон: северное сияние и пыль ================= */
+
+@keyframes aurora {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+  50% { transform: translate3d(-40px, 30px, 0) scale(1.08); opacity: 1; }
+}
+.aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  animation: aurora 24s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(14px, -26px, 0); }
+  100% { transform: translate3d(-8px, -52px, 0); }
+}
+.mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--mote-core, rgba(246, 194, 116, 0.8)), rgba(246, 194, 116, 0));
+  animation: drift linear infinite alternate;
+  pointer-events: none;
+}
+
+/* три свечения: тон суток кроссфейдит их прозрачность */
+.glow-warm,
+.glow-cool,
+.glow-rose {
+  transition: opacity 1.8s ease;
+}
+.glow-warm {
+  background: radial-gradient(closest-side, rgba(233, 162, 63, 0.13), rgba(239, 111, 78, 0.05), transparent);
+  opacity: var(--glow-warm, 0.55);
+}
+.glow-cool {
+  background: radial-gradient(closest-side, rgba(116, 199, 192, 0.1), transparent);
+  opacity: var(--glow-cool, 0.4);
+}
+.glow-rose {
+  background: radial-gradient(closest-side, rgba(228, 157, 143, 0.11), transparent);
+  opacity: var(--glow-rose, 0);
+}
+
+/* бумажное зерно — тоньше прежнего */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.038;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+/* ================= заголовки-маски и reveal ================= */
+
+.mask-line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.mask-line > span {
+  display: block;
+  transform: translateY(112%);
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes rise {
+  to { transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ================= бумага: только чтение ================= */
+
+.paper-card {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-deep) 100%);
+  color: var(--color-inklet);
+  border: 1px solid rgba(32, 38, 30, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    var(--shadow-lift);
+}
+
+/* линованная страница: линии-правила поверх бумаги, не вместо неё */
+.paper-card.paper-rule {
+  background-image:
+    linear-gradient(180deg, transparent 33px, rgba(32, 38, 30, 0.065) 34px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%),
+    linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-deep) 100%);
+  background-size: 100% 34px, 100% 100%, 100% 100%;
+  background-position: 0 12px, 0 0, 0 0;
+}
+.paper-rule {
+  background-size: 100% 34px;
+  background-position: 0 12px;
+}
+
+/* буквица — вишенка из Medium */
+.dropcap::first-letter {
+  float: left;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3.1em;
+  line-height: 0.82;
+  padding: 0.09em 0.14em 0 0;
+  color: var(--color-ember-700);
+}
+
+@keyframes pagein {
+  from { opacity: 0; transform: translateY(24px) rotate(0.35deg); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+.page-in { animation: pagein 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes focusflash {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233, 162, 63, 0), var(--shadow-lift); }
+  30% { box-shadow: 0 0 0 6px rgba(233, 162, 63, 0.5), var(--shadow-lift); }
+}
+.flash-ring { animation: focusflash 1.6s ease-out 2; }
+
+/* ================= полки и корешки ================= */
+
+.spine {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+.spine-book {
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.35s ease, filter 0.35s ease;
+  transform-origin: bottom center;
+}
+.spine-book:hover {
+  transform: translateY(-16px) rotate(-1.4deg) scale(1.03);
+  filter: brightness(1.14) saturate(1.05);
+  box-shadow: 0 28px 36px -14px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  z-index: 30;
+}
+
+/* полка: тёмный лак с янтарной кромкой */
+.shelf-board {
+  background: linear-gradient(180deg, #2c2117 0%, #1d150c 40%, #120c07 100%);
+  box-shadow:
+    0 14px 26px -10px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(246, 194, 116, 0.28);
+}
+
+/* ================= прогресс чтения (Medium) ================= */
+
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  z-index: 60;
+  background: linear-gradient(90deg, var(--color-ember-600), var(--color-ember-400));
+  transform-origin: 0 50%;
+  transition: transform 0.12s linear;
+  pointer-events: none;
+}
+
+/* ================= скелетоны (Linear) ================= */
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skel {
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.045) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.045) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ================= тосты ================= */
+
+@keyframes toastin {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-in { animation: toastin 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ================= командная палитра ================= */
+
+@keyframes palin {
+  from { opacity: 0; transform: translateY(-10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pal-in { animation: palin 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ================= ветви ================= */
+
+@keyframes branchpulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+.branch-pulse { animation: branchpulse 2.6s ease-in-out infinite; }
+
+/* ================= пульс живого фонда ================= */
+
+@keyframes livepulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(127, 199, 181, 0.45); }
+  60% { box-shadow: 0 0 0 6px rgba(127, 199, 181, 0); }
+}
+.live-dot { animation: livepulse 2.4s ease-out infinite; }
+
+/* ================= счётчик и разное ================= */
+
+.countbar { transition: width 0.25s ease, background-color 0.25s ease; }
+
+.link-under {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size 0.3s ease;
+}
+.link-under:hover { background-size: 100% 1px; }
+
+/* нажатие кнопок — Apple */
+.press { transition: transform 0.15s ease; }
+.press:active { transform: scale(0.975); }
+
+/* ================= доступность ================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  html { scroll-behavior: auto; }
+}
