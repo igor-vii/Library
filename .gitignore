@@ -7,3 +7,7 @@ build/
 .env
 .env.local
 .env.*.local
+
+# lock-файл не коммитим: зависимости зафиксированы диапазонами в package.json,
+# а точный лок-файл каждый окружение генерирует через npm install
+package-lock.json
