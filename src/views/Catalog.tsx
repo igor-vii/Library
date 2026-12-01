@@ -1,23 +1,15 @@
 import { useMemo, useState } from "react";
-import {
-  useStore,
-  SECTIONS,
-  fmtDate,
-  fmtNum,
-  excerpt,
-  plural,
-  sectionOf,
-  type Book,
-  type SectionId,
-} from "../store";
+import { useStore, SECTIONS, excerpt, sectionOf, type Book, type SectionId } from "../store";
+import { useT } from "../lib/i18n";
 import { Reveal, CountUp, Skeleton } from "../components/Chrome";
 import { PaletteTrigger } from "../components/CommandPalette";
 import { SearchIcon, BranchIcon, QuillIcon, ArrowIcon, ClockIcon } from "../components/Icons";
 
-/* ================= корешок книги ================= */
+/* ================= book spine ================= */
 
 function Spine({ book, onOpen, index }: { book: Book; onOpen: () => void; index: number }) {
   const { users, alternativesOf } = useStore();
+  const { t, fd, fn } = useT();
   const author = users.find((u) => u.id === book.authorId);
   const sec = sectionOf(book.sectionId);
   const pages = book.pages.length;
@@ -38,7 +30,7 @@ function Spine({ book, onOpen, index }: { book: Book; onOpen: () => void; index:
           boxShadow:
             "inset 0 2px 0 rgba(255,255,255,0.3), inset -4px 0 8px rgba(0,0,0,0.4), 0 12px 22px -10px rgba(0,0,0,0.75)",
         }}
-        aria-label={`Читать: ${book.title}`}
+        aria-label={t("cat.spine.aria", book.title)}
       >
         <span className="absolute top-2 left-1/2 -translate-x-1/2 w-[70%] h-[3px] rounded-full bg-void/30" />
         <span
@@ -59,20 +51,20 @@ function Spine({ book, onOpen, index }: { book: Book; onOpen: () => void; index:
         )}
       </button>
 
-      {/* карточка-формуляр при наведении */}
+      {/* hover formulary card */}
       <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-64 pointer-events-none opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 z-30">
         <div className="glass rounded-xl p-3.5 shadow-[var(--shadow-lift)]">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: sec.color }}>
-            {sec.label}
-            {isAlt && <span className="text-coral-400"> · альтернатива</span>}
+            {t(sec.labelKey)}
+            {isAlt && <span className="text-coral-400">{t("cat.spine.alt")}</span>}
           </p>
           <p className="font-display font-bold text-[14.5px] leading-snug mt-1 text-ivory">{book.title}</p>
           <p className="text-[11.5px] mt-1.5 font-medium text-sub">
-            {author?.name} · {fmtDate(book.createdAt)}
+            {author?.name} · {fd(book.createdAt)}
           </p>
           <p className="text-[11.5px] font-medium text-sub">
-            {pages} {plural(pages, "страница", "страницы", "страниц")} · {fmtNum(chars)} знаков
-            {alts > 0 && <> · ветвей: {alts}</>}
+            {t("cat.spine.meta", pages, fn(chars))}
+            {alts > 0 && <>{t("cat.spine.branches", alts)}</>}
           </p>
         </div>
         <div className="w-3 h-3 glass rotate-45 mx-auto -mt-1.5 !border-t-0 !border-l-0" />
@@ -81,10 +73,11 @@ function Spine({ book, onOpen, index }: { book: Book; onOpen: () => void; index:
   );
 }
 
-/* ================= полка ================= */
+/* ================= shelf ================= */
 
 function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[]; delay: number }) {
   const { nav, requireAuth } = useStore();
+  const { t } = useT();
   const sec = sectionOf(sectionId);
   const sorted = [...books].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
@@ -97,12 +90,12 @@ function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-[0.16em] text-void"
               style={{ background: `linear-gradient(120deg, ${sec.color}, ${sec.deep})` }}
             >
-              {sec.shelf}
+              {t(sec.shelfKey)}
             </span>
-            <h3 className="font-display font-bold text-2xl sm:text-[27px] text-ivory tracking-tight">{sec.label}</h3>
+            <h3 className="font-display font-bold text-2xl sm:text-[27px] text-ivory tracking-tight">{t(sec.labelKey)}</h3>
           </div>
           <p className="text-[12px] text-dim font-medium shrink-0 hidden sm:block">
-            {sorted.length} {plural(sorted.length, "книга", "книги", "книг")}
+            {t("cat.shelf.count", sorted.length)}
           </p>
         </div>
 
@@ -113,7 +106,7 @@ function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[
                 onClick={() => requireAuth({ name: "compose", mode: "new" })}
                 className="text-[13.5px] text-sub hover:text-ember-300 transition-colors font-medium inline-flex items-center gap-2"
               >
-                <QuillIcon className="w-4 h-4" /> Полка пуста — запишите первую мысль отдела
+                <QuillIcon className="w-4 h-4" /> {t("cat.shelf.empty")}
               </button>
             </div>
           ) : (
@@ -124,7 +117,7 @@ function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[
               <button
                 onClick={() => requireAuth({ name: "compose", mode: "new" })}
                 className="shrink-0 w-14 h-36 rounded-t-[6px] border-2 border-dashed border-edge-strong text-dim hover:text-ember-300 hover:border-ember-500/60 transition-all duration-300 grid place-items-center self-end hover:h-40"
-                title="Добавить мысль на эту полку"
+                title={t("cat.shelf.add")}
               >
                 <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none">
                   <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -132,7 +125,7 @@ function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[
               </button>
             </div>
           )}
-          {/* доска полки */}
+          {/* shelf board */}
           <div className="shelf-board h-[13px] rounded-[4px] -mx-1" />
         </div>
       </section>
@@ -140,10 +133,11 @@ function Shelf({ sectionId, books, delay }: { sectionId: SectionId; books: Book[
   );
 }
 
-/* ================= сетка карточек (поиск) ================= */
+/* ================= card grid (search results) ================= */
 
 function BookCard({ book, delay }: { book: Book; delay: number }) {
   const { nav, users } = useStore();
+  const { t, fd } = useT();
   const sec = sectionOf(book.sectionId);
   const author = users.find((u) => u.id === book.authorId);
   const isAlt = !!book.alternativeOf;
@@ -161,15 +155,15 @@ function BookCard({ book, delay }: { book: Book; delay: number }) {
         <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.15em]">
           <span className="inline-flex items-center gap-1.5" style={{ color: sec.color }}>
             <span className="w-2 h-2 rounded-[3px]" style={{ background: sec.color }} />
-            {sec.label}
+            {t(sec.labelKey)}
           </span>
           {isAlt && (
             <span className="inline-flex items-center gap-1 text-coral-400">
-              <BranchIcon className="w-3 h-3" /> альтернатива
+              <BranchIcon className="w-3 h-3" /> {t("cat.card.alt")}
             </span>
           )}
           <span className="ml-auto inline-flex items-center gap-1 text-dim normal-case tracking-normal font-semibold">
-            <ClockIcon className="w-3.5 h-3.5" /> ~{minutes} мин
+            <ClockIcon className="w-3.5 h-3.5" /> {t("cat.card.min", minutes)}
           </span>
         </div>
         <h4 className="font-display font-bold text-[19px] leading-snug mt-2.5 text-ivory group-hover:text-ember-300 transition-colors tracking-tight">
@@ -179,21 +173,22 @@ function BookCard({ book, delay }: { book: Book; delay: number }) {
         <div className="flex items-center gap-3 mt-4 text-[11.5px] font-semibold text-dim">
           <span className="text-sub">{author?.name}</span>
           <span className="w-1 h-1 rounded-full bg-edge-strong" />
-          <span>{fmtDate(book.createdAt)}</span>
+          <span>{fd(book.createdAt)}</span>
           <span className="ml-auto inline-flex items-center gap-1.5 text-ember-400">
-            читать <ArrowIcon className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+            {t("cat.card.read")} <ArrowIcon className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
           </span>
         </div>
-        <p className="sr-only">{pages} страниц</p>
+        <p className="sr-only">{t("cat.card.pagesSr", pages)}</p>
       </button>
     </Reveal>
   );
 }
 
-/* ================= главная ================= */
+/* ================= catalog home ================= */
 
 export function Catalog() {
   const { books, users, requireAuth, nav, loading } = useStore();
+  const { t, fd, fn } = useT();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "origins" | "alts">("all");
 
@@ -235,27 +230,28 @@ export function Catalog() {
 
   return (
     <div className="relative z-10">
-      {/* ===== заглавие ===== */}
+      {/* ===== hero ===== */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 sm:pt-20 pb-10">
         <div className="grid lg:grid-cols-[1.5fr_1fr] gap-10 items-end">
           <div>
             <p className="text-[12px] font-bold uppercase tracking-[0.3em] text-ember-400 mb-5 flex items-center gap-3">
               <span className="h-px w-10 bg-ember-500/60" />
-              вольное книгохранилище · вход свободный
+              {t("cat.kicker")}
             </p>
             <h1 className="font-display font-black text-ivory leading-[1.0] text-[11vw] sm:text-6xl lg:text-[76px] tracking-tight">
-              <span className="mask-line"><span>Мысль не заканчивается</span></span>
+              <span className="mask-line"><span>{t("cat.h1a")}</span></span>
               <span className="mask-line">
                 <span style={{ animationDelay: "0.12s" }} className="italic text-ember-400 font-bold">
-                  на последней странице.
+                  {t("cat.h1b")}
                 </span>
               </span>
             </h1>
             <p className="mt-6 text-[15px] sm:text-base text-sub leading-relaxed max-w-xl">
-              Каждая книга здесь — первоначальная мысль, которую{" "}
-              <em className="text-ivory not-italic font-semibold">любой читатель дописывает дальше</em>. А там, где вы не
-              согласны, — открывается <span className="text-coral-400 font-semibold">параллельная ветвь</span>: отдельная
-              книга со ссылкой на первоисточник.
+              {t("cat.subA")}
+              <em className="text-ivory not-italic font-semibold">{t("cat.subEm")}</em>
+              {t("cat.subB")}
+              <span className="text-coral-400 font-semibold">{t("cat.subC")}</span>
+              {t("cat.subD")}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button
@@ -263,20 +259,20 @@ export function Catalog() {
                 className="press group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-ember-500 text-void font-bold text-[13.5px] transition-all duration-300 hover:bg-ember-400 hover:shadow-[var(--shadow-ember)]"
               >
                 <QuillIcon className="w-4.5 h-4.5" />
-                Записать мысль
+                {t("cat.cta.write")}
                 <ArrowIcon className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </button>
               <a
                 href="#shelves"
                 className="press inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl border border-edge-strong text-sub font-bold text-[13.5px] transition-all duration-300 hover:border-ember-500/50 hover:text-ember-300"
               >
-                Осмотреть полки
+                {t("cat.cta.browse")}
               </a>
               <span className="hidden xl:inline-flex ml-1"><PaletteTrigger /></span>
             </div>
           </div>
 
-          {/* учётная карточка фонда */}
+          {/* collection ledger card */}
           <Reveal delay={150}>
             <div className="glass rounded-2xl p-6 relative overflow-hidden">
               <div className="absolute -top-8 -right-8 w-32 h-32 opacity-[0.14]" aria-hidden>
@@ -287,44 +283,43 @@ export function Catalog() {
               </div>
               <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-dim mb-4 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-ember-500 live-dot" />
-                Учётная карточка фонда
+                {t("cat.ledger")}
               </p>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                 <div>
-                  <dt className="text-[11px] font-semibold text-dim">книг в фонде</dt>
+                  <dt className="text-[11px] font-semibold text-dim">{t("cat.stat.books")}</dt>
                   <dd className="font-display font-black text-[30px] leading-none text-ivory">
                     <CountUp value={books.length} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold text-dim">страниц дописано</dt>
+                  <dt className="text-[11px] font-semibold text-dim">{t("cat.stat.pages")}</dt>
                   <dd className="font-display font-black text-[30px] leading-none text-ivory">
                     <CountUp value={stats.pages} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold text-dim">ветвей несогласия</dt>
+                  <dt className="text-[11px] font-semibold text-dim">{t("cat.stat.branches")}</dt>
                   <dd className="font-display font-black text-[30px] leading-none text-coral-400">
                     <CountUp value={stats.branches} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-semibold text-dim">авторов пишут</dt>
+                  <dt className="text-[11px] font-semibold text-dim">{t("cat.stat.authors")}</dt>
                   <dd className="font-display font-black text-[30px] leading-none text-ivory">
                     <CountUp value={stats.authors} />
                   </dd>
                 </div>
               </dl>
               <p className="mt-5 pt-4 border-t border-edge text-[11.5px] text-dim font-medium leading-relaxed">
-                первоначальная мысль — до {fmtNum(10000)} знаков · продолжение — до {fmtNum(5000)} · число продолжений
-                не ограничено: у каждой книги нет последнего автора
+                {t("cat.ledgerNote", fn(10000), fn(5000))}
               </p>
             </div>
           </Reveal>
         </div>
       </div>
 
-      {/* ===== каталожный ящик: поиск и фильтры ===== */}
+      {/* ===== catalogue drawer: search & filters ===== */}
       <div id="shelves" className="max-w-6xl mx-auto px-4 sm:px-6 scroll-mt-20">
         <Reveal>
           <div className="flex flex-col sm:flex-row gap-3 mb-10 items-stretch sm:items-center">
@@ -333,16 +328,16 @@ export function Catalog() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Искать по мыслям, авторам и страницам…"
+                placeholder={t("cat.searchPh")}
                 className="w-full pl-10 pr-4 py-3 rounded-xl glass-2 text-[14px] text-ivory placeholder:text-dim transition-colors duration-200 focus:border-ember-500/50"
               />
             </label>
             <div className="flex gap-1.5">
               {(
                 [
-                  ["all", "Все книги"],
-                  ["origins", "Первоисточники"],
-                  ["alts", "Альтернативы"],
+                  ["all", t("cat.filter.all")],
+                  ["origins", t("cat.filter.origins")],
+                  ["alts", t("cat.filter.alts")],
                 ] as const
               ).map(([val, label]) => (
                 <button
@@ -362,7 +357,7 @@ export function Catalog() {
         </Reveal>
 
         {loading ? (
-          /* скелетон полок при первой загрузке фонда */
+          /* shelf skeleton while the fund loads */
           <div className="space-y-12 pb-10">
             {[0, 1, 2].map((row) => (
               <div key={row}>
@@ -379,14 +374,13 @@ export function Catalog() {
         ) : searching ? (
           <div className="mb-8">
             <p className="text-[13px] text-sub mb-5">
-              Найдено: <strong className="text-ivory">{matches.length}</strong>{" "}
-              {plural(matches.length, "книга", "книги", "книг")} по запросу «{query.trim()}»
+              {t("cat.found", matches.length, query.trim())}
             </p>
             {matches.length === 0 ? (
               <div className="glass rounded-2xl p-8 text-center">
-                <p className="font-display font-bold text-xl text-ivory">В каталоге такой записи нет</p>
+                <p className="font-display font-bold text-xl text-ivory">{t("cat.none.title")}</p>
                 <p className="text-[13.5px] text-sub mt-1.5">
-                  Попробуйте другое слово — или станьте первым, кто запишет эту мысль.
+                  {t("cat.none.sub")}
                 </p>
               </div>
             ) : (
@@ -402,12 +396,12 @@ export function Catalog() {
             {filter === "alts" && (
               <p className="text-[13px] text-sub mb-5 flex items-center gap-2">
                 <BranchIcon className="w-4 h-4 text-coral-400" />
-                Параллельные ветви — отдельные книги, выросшие из несогласия со страницей первоисточника.
+                {t("cat.altsNote")}
               </p>
             )}
             {matches.length === 0 ? (
               <div className="glass rounded-2xl p-8 text-center text-[13.5px] text-sub">
-                Пока пусто. Такие книги появятся, когда читатели начнут спорить.
+                {t("cat.altsEmpty")}
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -426,13 +420,13 @@ export function Catalog() {
         )}
       </div>
 
-      {/* ===== свежие страницы ===== */}
+      {/* ===== fresh pages ===== */}
       {!loading && freshPages.length > 0 && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-6">
           <Reveal>
             <div className="flex items-center gap-3 mb-5">
               <ClockIcon className="w-5 h-5 text-ember-400" />
-              <h3 className="font-display font-bold text-2xl sm:text-[26px] text-ivory tracking-tight">Свежие страницы</h3>
+              <h3 className="font-display font-bold text-2xl sm:text-[26px] text-ivory tracking-tight">{t("cat.fresh")}</h3>
               <span className="h-px flex-1 bg-edge" />
             </div>
           </Reveal>
@@ -449,14 +443,14 @@ export function Catalog() {
                   >
                     <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.14em]">
                       <span className="w-2 h-2 rounded-[3px]" style={{ background: sec.color }} />
-                      <span className="text-dim">стр. {num} · {num === 1 ? "первоначальная мысль" : "продолжение"}</span>
+                      <span className="text-dim">{t(num === 1 ? "cat.fresh.first" : "cat.fresh.cont", num)}</span>
                     </div>
                     <p className="font-display font-semibold text-[15px] leading-snug text-ivory mt-2 line-clamp-2">
                       {book.title}
                     </p>
                     <p className="text-[12.5px] text-sub leading-relaxed mt-1.5 line-clamp-3">{excerpt(page.text, 130)}</p>
                     <p className="text-[11.5px] text-dim font-semibold mt-3 group-hover:text-ember-300 transition-colors">
-                      {author?.name ?? "Архив фонда"} · {fmtDate(page.createdAt)}
+                      {author?.name ?? t("fb.archive")} · {fd(page.createdAt)}
                     </p>
                   </button>
                 </Reveal>
@@ -466,7 +460,7 @@ export function Catalog() {
         </div>
       )}
 
-      {/* ===== как устроено ===== */}
+      {/* ===== how it works ===== */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 mt-20">
         <Reveal>
           <div className="glass rounded-2xl p-7 sm:p-10 grid md:grid-cols-3 gap-8 relative overflow-hidden">
@@ -475,26 +469,23 @@ export function Catalog() {
             </div>
             <div>
               <p className="font-display font-black text-5xl text-ember-400/90 leading-none">01</p>
-              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">Записать мысль</h4>
+              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">{t("cat.how1t")}</h4>
               <p className="text-[13.5px] text-sub leading-relaxed">
-                Первоначальная мысль — до 10 000 знаков, в одном из пяти отделов: религия и теология, философия,
-                социология, политика, технология. Дата и автор фиксируются.
+                {t("cat.how1p")}
               </p>
             </div>
             <div>
               <p className="font-display font-black text-5xl text-ember-400/90 leading-none">02</p>
-              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">Дописать страницу</h4>
+              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">{t("cat.how2t")}</h4>
               <p className="text-[13.5px] text-sub leading-relaxed">
-                Любую чужую мысль можно продолжить — до 5 000 знаков на страницу. Число продолжений не ограничено: ни для
-                библиотеки в целом, ни для одного читателя. Текст идёт дальше, как страницы, а не как реплики.
+                {t("cat.how2p")}
               </p>
             </div>
             <div>
               <p className="font-display font-black text-5xl text-coral-400/90 leading-none">03</p>
-              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">Открыть ветвь</h4>
+              <h4 className="font-display font-bold text-lg text-ivory mt-3 mb-2 tracking-tight">{t("cat.how3t")}</h4>
               <p className="text-[13.5px] text-sub leading-relaxed">
-                Не согласны с любой страницей — создайте альтернативное мнение. Оно становится отдельной книгой в общем
-                каталоге, но связь с первоисточником видна всегда: можно перейти и прочесть обе версии.
+                {t("cat.how3p")}
               </p>
             </div>
           </div>
